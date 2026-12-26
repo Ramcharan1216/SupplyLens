@@ -1,0 +1,180 @@
+# SupplyLens team learning and viva guide
+
+**What we can claim today.** Sprint 0 established the documentation and local Git repository. The application, schema, import pipeline, forecasts and demo are planned. The examples below are fictional teaching exercises. Nobody has measured a sales improvement or forecast accuracy for SupplyLens.
+
+[Pitch](#what-is-supplylens) · [Store example](#one-day-at-freshmart) · [Design](#how-the-parts-fit-together) · [Data](#from-a-spreadsheet-to-a-report) · [Purchasing](#how-much-should-we-buy) · [KPIs](#reading-the-business-numbers) · [Interview](#interview-practice) · [Viva](#college-viva-practice) · [Demo](#proposed-demonstration)
+
+## What is SupplyLens?
+
+SupplyLens is a planned web application for small retail businesses. It should help the people running a shop understand what they can sell, what is likely to run out or expire and what they can afford to order.
+
+### 30-second pitch
+
+“Imagine a shop with milk in the fridge, some about to expire and more arriving late. How much should the owner buy today? We’re designing SupplyLens to combine sales, batches, deliveries and billing exports. It will show a seven-day estimate, highlight risks and explain a suggested purchase within the owner's budget. The owner makes the decision.”
+
+### Two-to-five-minute explanation
+
+“General stores and supermarkets make purchasing decisions every day. A stock count can include items that have expired. A supplier may deliver only part of an order. A sales report can show zero sales because the shelf was empty, even though customers wanted the product. We want to help owners see these differences.
+
+Our design supports two starting points. A shop can register products and opening stock, record sales and receive goods directly. A shop that already has billing software can upload a CSV or Excel export. It can check the column mapping, preview rejected rows and confirm the import. Yesterday's imported sales must never deduct today's stock again.
+
+We plan to keep an inventory history for each batch. A sale and its stock deductions should succeed or fail together. Ordering ten cartons and receiving six should add six to inventory and leave four pending. A return to the supplier should identify the original batch. This gives the owner a way to trace the quantity on screen.
+
+For purchasing, we plan to compare a recent average with last week's pattern. We will consider what can be sold, what will arrive in time, what may expire and what the owner wants to spend. If cost data is missing, we cannot promise that an order fits the budget. If a delivery comes too late, the owner should see the likely shortage even when the week's totals look adequate.
+
+React will display the workflows. A Python backend using FastAPI will check permissions and business rules. PostgreSQL will store related records together. We chose one backend with separate modules to keep development manageable for four people. Our first milestone is documentation and local Git setup. The workflows, evaluation and demonstration are future work.”
+
+The intended distinction is the connection between everyday operations and an explanation the owner can question. Market fit remains to be tested. Version 1 excludes full statutory point-of-sale (POS) billing. Electrical shops and other retailers are possible later audiences.
+
+## One day at FreshMart
+
+Imagine a fictional Indian supermarket selling packets of milk. These numbers illustrate the design and do not come from a real store.
+
+| Event | What a team member should explain |
+|---|---|
+| Opening count | The owner registers milk in Dairy. Batch A has 6 packets and expires tomorrow. Batch B has 8 and expires later. All 14 are sellable now. |
+| A customer buys 5 | First-expiring, first-out (FEFO) takes 5 from A. There are 9 left, 1 in A and 8 in B. The sale and stock deduction must be saved together. |
+| The remaining packet in A expires | There are still 9 on site, but only 8 can be sold. Expiry belongs to a batch because packets of one product can expire on different dates. |
+| Supplier delivers 6 of 10 ordered | Posting the accepted receipt adds 6 to a new batch. Physical stock reaches 15 and sellable stock reaches 14. Four remain on order. |
+| One packet from the delivery is returned | Posting a supplier return against that batch removes 1. The store now holds 14 packets, of which 13 are sellable. The original receipt remains visible. |
+| An export includes the morning sale | Flag the possible match before confirmation. Counting the same sale again would overstate demand. Replaying the deduction would understate stock. |
+
+Quick purchase is the default for routine buying. A planned purchase helps track multiple deliveries. Inbound logistics follows expected and accepted deliveries. Reverse logistics follows goods sent back. The owner can start without guessing costs or estimates. Show unknowns and explain which conclusions must wait.
+
+## How the parts fit together
+
+**High-level design (HLD)** describes who talks to whom. React shows the screens. The browser sends a request over HTTP to a FastAPI REST endpoint. The backend checks access and calls a service. SQLAlchemy and Psycopg let that service work with PostgreSQL. Only the backend handles database access. A modular monolith groups related work into modules but lets the team run one backend.
+
+**Low-level design (LLD)** describes one action in detail. Imagine two cashiers trying to sell the last packet.
+
+1. Validate the product and quantity and check the user's role in this store.
+2. Begin a transaction, a group of changes that must succeed together.
+3. Protect the relevant inventory from competing updates and recheck sellable quantity. Allocate dated lots using FEFO.
+4. Save sale lines, historical prices, known costs and batch movements. Commit makes them durable together. Rollback cancels the changes if a step fails.
+5. The other sale must see the updated balance or retry safely. It cannot also sell the last packet. The exact concurrency mechanism is still open.
+
+### Understanding the database
+
+A primary key identifies one record. A foreign key points to a related record. Third Normal Form (3NF) keeps each fact with the thing it describes. A supplier's details belong with the supplier. The price charged yesterday belongs to yesterday's sale line because tomorrow's catalog price may change.
+
+| Relationship | Business meaning |
+|---|---|
+| Users ↔ stores | A membership connects one user and one store with a role. A person can work at several stores. A session represents a signed-in user. |
+| Category → products → batches → movements | Follow a product from the catalog to a specific lot and its history. Sum signed movements to explain physical stock. |
+| Sale → sale items | One checkout can have multiple products. Each line keeps the quantity and actual price. |
+| Suppliers ↔ products | A supplier can offer many products and a product can have several suppliers. Their link holds terms such as lead time. |
+| Purchase order → lines and deliveries | A receipt item identifies the ordered line and received batch. Several deliveries can satisfy one line. Supplier return items identify the batches sent back. |
+| Import job → rows | A file has many source rows. Keeping their status lets us explain rejections and retries. |
+| Run → results | Forecast and recommendation runs group product results by method and time. Risk alerts preserve evidence. Expenses are optional store records. |
+
+See the [26-table dictionary](README.md#table-dictionary) for exact names. The diagrams describe an approved logical model. No tables were created in Sprint 0.
+
+## From a spreadsheet to a report
+
+ETL means extract, transform and load. Think of an invoice export with columns called Item, Qty and Bill Date.
+
+1. **Bronze** preserves the original rows and their origin. This is provenance, or knowing where a number came from.
+2. **Silver** maps the fields to products, quantities and dates. Check units, missing identifiers, duplicate lines, cancellations and returns. Two lines can share an invoice number legitimately. Review uncertain matches.
+3. **Confirmation** lets the owner inspect and accept valid rows. Processing the same import twice must produce the same business totals as processing it once. This property is called idempotency.
+4. **Gold** uses SQL views to summarize accepted records by store and period. Historical imports inform analytics. Reconciliation is a separate review of differences in current stock.
+
+Manual sales follow the direct transaction path. Waiting for a spreadsheet import would leave the till working with stale stock.
+
+**Why three data sources?** FreshRetailNet-50K supports forecast research and includes stockout information. Its normalized sales cannot be read as packets or rupees. UCI Online Retail is a UK online retailer's data for Excel validation and cancellation tests. Both sources are CC BY 4.0. The planned FreshMart demonstration is fictional, with one Indian store, INR, about 100 products, 10 suppliers and 12 months of history. Keep all three separate. See the [source links and limitations](README.md#data-strategy).
+
+## How much should we buy?
+
+First estimate the next seven days. A moving average smooths recent sales. If daily sales were 4, 8 and 6, the three-day average is 6. A seasonal-naive baseline uses the comparable earlier period, such as last Monday for next Monday. A promotion or change in opening hours may make either estimate unreliable.
+
+**How to evaluate.** Use older dates to make predictions and later dates to score them. Using future sales in training would leak the answer. Mean absolute error (MAE) is the average size of a miss. Weighted absolute percentage error (WAPE) is total absolute error divided by total absolute actual sales, expressed as a percentage. Skip WAPE when that denominator is zero and flag very small totals. A stockout can hide unmet demand, so recorded sales alone may underestimate what customers wanted.
+
+### A separate ordering exercise
+
+Suppose a shop expects to sell 28 tins this week. It wants 4 extra tins as a buffer. It has 10 sellable tins and 6 more confirmed to arrive before they are needed.
+
+- Start with demand plus optional safety stock. Subtract sellable stock and timely confirmed arrivals. Never suggest a negative purchase.
+- The baseline gives **max(0, 28 + 4 − 10 − 6) = 16 tins**.
+- At ₹30 per tin, 16 would cost ₹480. A ₹300 budget covers **10 tins** if tins can be bought individually and this is the only item. Show the remaining gap of 6 and let the owner decide.
+- If those incoming tins arrive too late, the daily balance can fall below zero earlier in the week. Check lead time and flag needs beyond the seven-day horizon.
+
+**Five risks to explain.** Demand can exhaust sellable stock. Slow sales can leave excess stock. Batches can expire before sale. A supplier can deliver late. Missing or duplicated records can distort all four signals. Show weak evidence explicitly. Unknown cost prevents a budget guarantee and unknown stock prevents a firm quantity. Never invent a confidence percentage.
+
+## Reading the business numbers
+
+A key performance indicator (KPI) helps answer a business question. In a separate fictional example, a store sells 10 items at ₹50 each. Each sold item cost ₹32. Assume no returns and ₹60 in relevant operating expenses for that period.
+
+| KPI | Calculation | Interpretation |
+|---|---|---|
+| Revenue | 10 × ₹50 = ₹500 | Value of sales |
+| Cost of goods sold (COGS) | 10 × ₹32 = ₹320 | Cost attributable to sold items |
+| Gross profit | ₹500 − ₹320 = ₹180 | Sales after covering those goods |
+| Estimated operating profit | ₹180 − ₹60 = ₹120 | Gross profit after recorded operating expenses |
+| Inventory value | 5 remaining items at ₹32 = ₹160 | Cost of those unsold units, assuming the same known unit cost |
+
+Subtracting purchases again would double count costs. If costs are missing, report known coverage and withhold unsupported totals. Optional expenses left blank do not mean zero expenses. Other useful measures include sellable quantities, units nearing expiry, open order quantities and late deliveries.
+
+## Authentication and security
+
+Authentication answers “Who signed in?” Authorization asks “May this person perform this action in this store?” A valid login alone cannot grant access to another shop.
+
+The planned backend will check passwords using Argon2 hashes. A server-side session remembers the login and can be revoked. An HttpOnly cookie limits JavaScript access to the session identifier. Cross-site request forgery (CSRF) protection helps stop another site from submitting an unwanted change using a signed-in browser. Every request needs the appropriate role and store membership. Secrets belong in server environment variables. The browser never receives a database password.
+
+## Why these technologies?
+
+| Job | Selection and reason |
+|---|---|
+| Screens | React reuses product forms and tables. TypeScript catches mismatched fields during development. Vite runs and builds the frontend. React Router connects pages. |
+| Visual clarity | Tailwind CSS keeps layout consistent. shadcn/ui offers adaptable components. Lucide React supplies icons to complement labels. Recharts draws charts for business trends. |
+| Backend | The team can use Python for rules and data work. FastAPI handles REST requests, Pydantic checks their structure and Uvicorn runs the server. |
+| Storage | PostgreSQL enforces relationships and transactions. SQLAlchemy maps application records and builds queries. Psycopg connects Python to PostgreSQL. Alembic tracks schema changes over time. |
+| Data and forecasts | OpenPyXL reads Excel, PyArrow handles columnar data, Pandas cleans tables and groups dates, SQL summarizes stored records and NumPy supports numerical calculations. Faker can create fictional examples. |
+| Testing | Pytest checks backend rules, Vitest checks interface behavior and Playwright verifies complete browser journeys. |
+| Development | VS Code provides the editor and Codex assists with approved work. Git tracks local versions and GitHub can support team review. A Python virtual environment isolates packages, pip manages Python dependencies and npm manages frontend dependencies. |
+| Demonstration | The local laptop avoids hosting costs. Render and Neon are proposed options for a hosted app and PostgreSQL database if their free terms still fit at deployment time. |
+
+### Concepts to practise
+
+- **Python.** Type hints document expected values. Runtime validation checks real input. Decimal arithmetic helps preserve price precision. A context manager can manage a transaction and ensure cleanup. Exceptions should explain why a write failed. A pure function can calculate a suggested quantity from inputs without changing stock.
+- **SQL.** JOIN connects related records. GROUP BY combines sale lines by product and date. NULL means unknown. A unique constraint can prevent repeat identifiers within a store. A view gives a reusable query a name. An index can speed up lookups. A window function can show a running balance while retaining each movement.
+- **Common reporting mistake.** Joining one order line to two receipt lines repeats the ordered quantity. Add up receipts by order line first, then compare each total with the quantity ordered.
+
+## Interview practice
+
+1. **Why a modular monolith?** One backend is manageable for four people. Clear module boundaries keep imports and forecasts separate from immediate sales processing.
+2. **Why PostgreSQL?** Constraints preserve relationships, transactions group changes and SQL supports analysis of the same records.
+3. **How would you test store isolation?** Sign in as a member of store A and request store B's records. Expect denial for reads and writes, with no data disclosed or modified.
+4. **Why keep movement history?** It explains how each balance arose. Record corrections as new movements so earlier events remain visible.
+5. **How do you prevent overselling?** Protect the availability check and write inside the transaction. Test two simultaneous attempts to sell the last unit. At most one should succeed.
+6. **How can one order have two receipts?** Each delivery has its own header. Receipt lines link the delivered quantity to an ordered line and a batch.
+7. **What makes an import safe to retry?** Stable source identifiers, duplicate checks and confirmation ensure repeated rows have only one effect.
+8. **Why use chronological evaluation?** Forecasts must only use information available on the day they would have been made.
+9. **How could a forecast fail despite low historical error?** A stockout, unusual promotion or changed buying pattern can make the past unrepresentative.
+10. **How do you handle an unknown cost?** Mark the gap, withhold unsupported profit totals and keep the item outside a budget-verified proposal.
+
+## College viva practice
+
+1. **What is the project’s main objective?** Help small retailers make informed stock and purchasing decisions while retaining control.
+2. **Why track expiry at batch level?** Deliveries of the same product can expire on different dates.
+3. **What is the difference between a purchase and a receipt?** An order records intent. A posted receipt records accepted goods and adds the received quantity.
+4. **Why can physical stock exceed sellable stock?** Expired or damaged items can still be on the premises.
+5. **Can a shop use SupplyLens without existing billing software?** Standalone entry is planned for that situation. Full statutory POS billing is future scope.
+6. **Why keep the datasets separate?** They have different origins, units and purposes. Combining them would create a false business history.
+7. **Why start with simple forecasts?** The owner can follow the arithmetic and the team can measure a baseline before considering advanced models.
+8. **What if the owner skips expense entry?** Gross profit may be available if costs are known. Estimated operating profit needs adequate expense records.
+9. **Can a recommendation order stock?** No. The owner reviews, changes or declines the suggestion.
+10. **What has actually been completed?** The documentation, ignore rules and local Git setup. Application workflows and performance results remain future work.
+
+## Proposed demonstration
+
+After implementation, introduce FreshMart as fictional. Four teammates can rehearse one sequence together. These are suggested speaking parts, with no assignments confirmed.
+
+1. **Problem and shop.** Sign in, select the store, register a product, and show two batches with different expiry dates.
+2. **Operations.** Sell from the earlier batch. Show the movement, a quick purchase, a partial planned delivery and a supplier return.
+3. **Data and trust.** Preview a billing export with a duplicate and cancellation. Explain why confirmed history leaves current stock unchanged. Show the data quality summary.
+4. **Decision.** Explain a seven-day estimate, an expiry warning, a budget limit and any missing cost. Ask the owner to choose the final order and summarize what remains uncertain.
+
+## Limits and future scope
+
+This demonstration has not been run. The owner reported a successful connection to the dedicated PostgreSQL 17 database. Sprint 0 did not check that connection. There is no application test evidence, measured forecast quality or online demo yet. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
+
+Possible later work includes full POS billing, direct billing APIs, invoice OCR, voice entry, advanced barcode workflows, regional languages, scikit-learn after baseline evaluation, home delivery and pipeline orchestration. Update this guide with real evidence as the [project record](README.md#development-activity-log) changes.

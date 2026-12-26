@@ -1,0 +1,383 @@
+# SupplyLens
+
+**Supply Chain Intelligence Platform for Small Retail Businesses**
+
+SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
+
+**Sprint 0 is complete.** The four project files and a local Git repository on `main` exist. All application features, schema objects and security controls below are planned. No application tests or forecasting evaluations have run.
+
+[Scope](#scope) · [Architecture](#architecture) · [Workflows](#workflows) · [Database](#logical-database) · [Data](#data-strategy) · [Intelligence](#intelligence-and-analytics) · [Environment](#development-environment) · [Roadmap](#roadmap) · [Activity log](#development-activity-log)
+
+This README is the project record. [AGENTS.md](AGENTS.md) governs development. [knowme.md](knowme.md) explains the design with examples for the team.
+
+## Scope
+
+### Problem, users and goals
+
+A supermarket can have ten cartons in the stockroom, three past their expiry date and another delivery due too late for tomorrow's customers. A single stock count hides all three problems. General stores and supermarkets need to see sellable quantities, upcoming deliveries and the evidence behind a purchase suggestion.
+
+SupplyLens aims to make inventory visible, reduce stockouts, overstock and expiry losses, and help owners compare suppliers and spending. Its proposed distinction is the combination of daily stock records, existing billing data and explainable purchasing advice in one workflow. Retail KPIs should help owners trace a result to the transactions and data gaps behind it.
+
+**Market considerations.** Validate whether owners can register an unfamiliar product unaided, map their existing billing columns and explain a suggested order. Time spent entering data, differing billing formats and incomplete cost records may limit adoption. Market fit and competitor advantages remain unverified. Electrical shops and other retail sectors are future audiences.
+
+**Design direction.** Use Katana as inspiration for inventory, purchasing, product workflows and navigation. Study Potara Studio’s Quantara Inventory Management Dashboard for KPI cards, chart placement and information hierarchy. Use original SupplyLens layouts, branding and assets. Give owners with limited digital experience plain labels, few required fields, keyboard access, readable contrast and text alongside color indicators.
+
+### Functional requirements and approved MVP
+
+The numbered capabilities below are planned. Estimates stay optional wherever the workflow can proceed safely.
+
+| # | Capability | What the owner or staff member should be able to do |
+|---|---|---|
+| 1 | Authentication and stores | Sign in and work within an authorized membership and role. |
+| 2 | Products and categories | Add and categorize the store’s own products. |
+| 3 | Inventory and movements | Enter known opening stock and trace changes to source events. |
+| 4 | Batch expiry | Track different expiry dates for lots of the same product. |
+| 5 | Basic sales | Record sale lines, preserve prices and deduct stock atomically. |
+| 6 | Standalone mode | Run daily operations and view basic receipts without a billing feed. |
+| 7 | Billing integration | Map, preview and confirm CSV or Excel records without double counting. |
+| 8 | Suppliers | Compare product sources, lead times and known terms. |
+| 9 | Quick purchase | Use the default short workflow for routine purchases. |
+| 10 | Planned purchase | Record ordered quantities and follow outstanding lines. |
+| 11 | Partial goods receipts | Post accepted quantities across multiple deliveries. |
+| 12 | Inbound logistics | Track expected and actual arrivals, shortages and delays. |
+| 13 | Reverse logistics | Record returns to suppliers against the affected batches. |
+| 14 | Optional expenses | Record operating expenses when available. |
+| 15 | Retail analytics | Inspect sales, stock, supplier performance and supported profit estimates. |
+| 16 | Data engineering and quality | Trace imported rows and resolve duplicates, gaps and invalid values. |
+| 17 | Baseline demand forecast | Compare seven days of projected sales with history. |
+| 18 | Risk intelligence | See inventory, expiry, delay and data quality warnings with evidence. |
+| 19 | Purchase recommendations | Review suggested quantities, costs, budget impact and input reliability. |
+
+**Non-functional requirements.** Enforce store isolation, secure sessions, transactional consistency and traceable corrections. Imports must be safe to retry. Show actionable failures and missing inputs. Keep the interface responsive and accessible and the backend maintainable on the local laptop. Performance targets remain open.
+
+**Future scope.** Full statutory POS billing, direct billing APIs, invoice OCR, voice entry, advanced barcodes, regional languages, customer home delivery, automated pipeline orchestration and advanced machine learning including scikit-learn follow the MVP.
+
+## Architecture
+
+### High-level design (HLD)
+
+One modular monolith keeps business services, data engineering and intelligence in a single backend deployment. This limits operational work for a small team. The browser communicates exclusively through the API. PostgreSQL is accessible only through the backend.
+
+```mermaid
+flowchart LR
+    UI[React presentation] --> API[FastAPI REST routes]
+    API --> Gate[Pydantic validation and store authorization]
+    Gate --> Services[Business services]
+    Services --> Imports[Import pipeline]
+    Services --> Intel[Forecasts and rules]
+    Services --> Access[SQLAlchemy and Psycopg]
+    Imports --> Access
+    Intel --> Access
+    Access --> DB[(PostgreSQL)]
+```
+
+### Technology choices
+
+| Area | Why these tools fit |
+|---|---|
+| Frontend | React reuses controls across screens. TypeScript describes data contracts. Vite runs and builds the client. React Router maps workflows to pages. |
+| Interface | Tailwind CSS keeps spacing and typography consistent. shadcn/ui provides adaptable components. Recharts plots KPIs. Lucide React pairs familiar icons with labels. |
+| API | Python matches team experience and data work. FastAPI exposes REST resources over HTTP. Pydantic checks request shapes. Uvicorn serves the application. |
+| Persistence | PostgreSQL provides relational constraints and transactions. SQLAlchemy maps records and builds queries. Psycopg connects Python to PostgreSQL. Alembic versions schema changes. |
+| Data | SQL aggregates records near storage. Pandas reshapes tabular data. OpenPyXL reads Excel workbooks. PyArrow supports columnar formats such as Parquet. Python with Faker can produce labeled fictional examples. |
+| Intelligence | NumPy supports numerical comparisons. Pandas handles time series. Simple moving averages, seasonal-naive forecasts and explicit rules make the reasoning inspectable. |
+| Tests | Pytest exercises backend behavior, Vitest checks client logic and Playwright follows a user through a browser. |
+| Development | VS Code is the editor and Codex assists with scoped tasks. Git records local history and GitHub can support team review. Python venv isolates packages, pip installs Python dependencies and npm manages frontend packages. |
+
+### Low-level design (LLD)
+
+Routes check request types, authenticate the session and authorize store access before dispatch. Services check business rules and group related writes in one transaction. The data access layer scopes queries and joins to the authorized store. Database keys and constraints protect relationships. Imports keep source identities and validation outcomes. Intelligence runs record inputs, time windows and methods. Endpoint names, locking strategy, physical columns and indexes remain design work.
+
+### Security architecture
+
+Hash passwords with Argon2. Use revocable server-side sessions and HttpOnly cookies to limit script access to session identifiers. Use CSRF protection for state changes and appropriate Secure and SameSite attributes. Enforce role permissions and current store membership for every operation, including file previews, analytics and exports. Validate file type, size and contents. Keep secrets in server environment variables and private data out of version control, browser bundles and logs. The application uses its own database role. Administrative access is separate.
+
+## Workflows
+
+1. **Standalone operation.** Establish store membership, register categories and products, then enter known opening quantities as batch movements. Keep unknown stock distinct from zero. Record sales, purchases and deliveries directly. Review basic receipts, KPIs and advice.
+2. **Sale.** Check the requested quantity against sellable batches. Allocate dated goods by first-expiring, first-out (FEFO). Protect the check and deduction from concurrent sales. Save the sale, lines, historical prices, known costs and movements together. Roll back on failure. A manual sale updates inventory immediately without waiting for ETL.
+3. **Quick or planned purchase.** Quick purchase defaults to a short entry flow. A planned order records lines and expected arrivals. Save related order writes together. An order alone has no stock effect. A quick entry for goods already received must still post a receipt.
+4. **Inbound delivery.** Match each arrival to its order lines. Record accepted quantities and batches, including known expiry dates. Post receipt lines and positive movements atomically, exactly once. Receiving 6 of 10 leaves 4 pending. Retain delivery timing for supplier analysis.
+5. **Supplier return.** Identify the supplier, batch, quantity and reason. Check available physical units. Post the return lines and outward movements together. Preserve the original receipt and movement history.
+6. **Integration.** Upload a billing export, map external fields, review validation failures and possible duplicates, then confirm accepted rows. Match existing manual entries before counting sales. Historical imports affect analytics without deducting today's inventory. Reconcile any difference against a physical count with a separately reviewed adjustment.
+7. **Owner review.** Inspect expiry, stock, delivery risks and optional expenses. Compare advice with available cash and input quality. The owner can change or decline a suggestion. Generating advice never places an order.
+
+## Logical database
+
+The 26 approved tables are a logical target. No physical schema, models, views or migrations have been created for this task. Aim for Third Normal Form (3NF) by storing each fact with its owner. Historical prices belong to the transaction even if catalog prices later change.
+
+| Design rule | Application |
+|---|---|
+| Keys and constraints | Use BIGINT identifiers, primary and foreign keys, uniqueness and validity checks. Prevent cross-store links. Protect against duplicate posting and repeated imports. |
+| Numeric precision | Use NUMERIC(14,2) for amounts, NUMERIC(14,3) for quantities and NUMERIC(14,4) for unit costs and prices. |
+| Dates and metadata | Use DATE for business and expiry dates, TIMESTAMPTZ for events and JSONB for variable import data. |
+| Inventory | Stock movements are authoritative. Use explicit correction movements. Never silently delete or rewrite history. Exclude expired and damaged units from sellable stock. Prevent overselling through transactional concurrency control. |
+| Change control | Use Alembic for future migrations. Treat missing stock, costs and expiry dates as unknown. |
+
+### Table dictionary
+
+| Module | Table | Purpose and primary relationships |
+|---|---|---|
+| Identity | users | Login identity with sessions and store memberships. |
+| Identity | stores | Business owning memberships, catalog, suppliers, transactions, imports and analysis. |
+| Identity | store_memberships | Connects a user and store with a role and membership status. |
+| Identity | sessions | Revocable sign-in state belonging to a user. |
+| Catalog | categories | Store-specific grouping for products. |
+| Catalog | products | Store catalog entry linked to a category, batches, sale lines and suppliers. |
+| Inventory | inventory_batches | Lot of a product with expiry and receipt or opening context. |
+| Inventory | stock_movements | Signed changes for a store, product and batch traceable to their source event. |
+| Sales | sales | Store transaction header and business date grouping sale items. |
+| Sales | sale_items | Product and quantity on a sale with the original selling price and known cost. |
+| Supply | suppliers | Store’s trading partners for orders, product terms and returns. |
+| Supply | supplier_products | Many-to-many supplier and product link carrying known terms and lead time. |
+| Purchasing | purchase_orders | Quick or planned order for a store and supplier, grouping lines and deliveries. |
+| Purchasing | purchase_order_items | Product, ordered quantity and quoted unit cost on an order. |
+| Inbound | goods_receipts | Individual delivery for an order, grouping accepted lines. |
+| Inbound | goods_receipt_items | Received quantity linking a receipt to its ordered item and received inventory batch. |
+| Reverse | supplier_returns | Store and supplier return header with status and reason. |
+| Reverse | supplier_return_items | Quantity from a specific batch on a supplier return. |
+| Finance | expenses | Optional dated operating expense of a store. |
+| Imports | import_jobs | Store import with source, mapping, counts and processing state. |
+| Imports | import_rows | Original row, normalized fields, duplicate evidence and validation outcome within a job. |
+| Intelligence | forecast_runs | Store, method, history window and evaluation context for a forecast. |
+| Intelligence | forecasts | Product and horizon values with reliability for a forecast run. |
+| Intelligence | risk_alerts | Evidence and status of a store risk linked to an affected product or supplier where relevant. |
+| Intelligence | recommendation_runs | Store, input snapshot, rules, budget and generation time for an advice run. |
+| Intelligence | recommendations | Product quantity, rationale and owner response within a recommendation run. |
+
+### Module ER diagrams
+
+Read each relationship from left to right. A fork on the right means many records are possible. A circle allows zero. The sketches focus on primary relationships and omit repeated store links for readability.
+
+**Membership and sessions**
+
+```mermaid
+erDiagram
+    USERS ||--o{ STORE_MEMBERSHIPS : holds
+    STORES ||--o{ STORE_MEMBERSHIPS : grants
+    USERS ||--o{ SESSIONS : opens
+```
+
+**Catalog, inventory, sales and expenses**
+
+```mermaid
+erDiagram
+    STORES ||--o{ CATEGORIES : defines
+    STORES ||--o{ PRODUCTS : owns
+    CATEGORIES ||--o{ PRODUCTS : groups
+    PRODUCTS ||--o{ INVENTORY_BATCHES : has
+    INVENTORY_BATCHES ||--o{ STOCK_MOVEMENTS : records
+    STORES ||--o{ SALES : records
+    SALES ||--|{ SALE_ITEMS : contains
+    PRODUCTS ||--o{ SALE_ITEMS : identifies
+    STORES ||--o{ EXPENSES : incurs
+```
+
+**Suppliers, purchasing, deliveries and returns**
+
+```mermaid
+erDiagram
+    STORES ||--o{ SUPPLIERS : registers
+    SUPPLIERS ||--o{ SUPPLIER_PRODUCTS : offers
+    PRODUCTS ||--o{ SUPPLIER_PRODUCTS : appears_in
+    SUPPLIERS ||--o{ PURCHASE_ORDERS : receives
+    PURCHASE_ORDERS ||--|{ PURCHASE_ORDER_ITEMS : lists
+    PRODUCTS ||--o{ PURCHASE_ORDER_ITEMS : identifies
+    PURCHASE_ORDERS ||--o{ GOODS_RECEIPTS : receives
+    GOODS_RECEIPTS ||--|{ GOODS_RECEIPT_ITEMS : contains
+    PURCHASE_ORDER_ITEMS ||--o{ GOODS_RECEIPT_ITEMS : fulfilled_by
+    INVENTORY_BATCHES ||--o{ GOODS_RECEIPT_ITEMS : identifies
+    SUPPLIERS ||--o{ SUPPLIER_RETURNS : accepts
+    SUPPLIER_RETURNS ||--|{ SUPPLIER_RETURN_ITEMS : contains
+    INVENTORY_BATCHES ||--o{ SUPPLIER_RETURN_ITEMS : supplies
+```
+
+**Imports and intelligence**
+
+```mermaid
+erDiagram
+    STORES ||--o{ IMPORT_JOBS : owns
+    IMPORT_JOBS ||--o{ IMPORT_ROWS : contains
+    STORES ||--o{ FORECAST_RUNS : owns
+    FORECAST_RUNS ||--o{ FORECASTS : produces
+    PRODUCTS ||--o{ FORECASTS : concerns
+    STORES ||--o{ RISK_ALERTS : receives
+    STORES ||--o{ RECOMMENDATION_RUNS : owns
+    RECOMMENDATION_RUNS ||--o{ RECOMMENDATIONS : produces
+    PRODUCTS ||--o{ RECOMMENDATIONS : concerns
+```
+
+## Data strategy
+
+| Source | Planned use | Limits |
+|---|---|---|
+| [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) · [Research paper](https://arxiv.org/abs/2505.16319) | Primary real-world forecast evaluation and stockout analysis | CC BY 4.0. Sales quantities are normalized. Never interpret them as physical stock units or money. |
+| [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail) | Secondary Excel ingestion, billing validation, duplicate, cancellation and return detection | CC BY 4.0. Preserve the source context of a UK online retailer. It cannot represent an Indian supermarket. |
+| SupplyLens FreshMart | Proposed fictional Indian supermarket in INR, one store, about 100 products, 10 suppliers and 12 months | Label all outputs synthetic. Reconcile sales, purchases, returns and batch movements. Include supplier delays, expiry, expenses, logistics and deliberate quality issues. |
+
+Keep the three histories separate. Preserve attribution and describe transformations when reusing the licensed sources. No datasets were downloaded or generated during initialization.
+
+### ETL architecture
+
+Extract, transform and load (ETL) describes the import path. Bronze retains source metadata and unchanged rows. Silver maps product identifiers, normalizes units and dates, flags missing values, identifies cancellations and returns, and checks for duplicates within and across uploads. Show ambiguous matches for review. Confirming the same data twice must have a single effect. Gold presents store-scoped SQL views over accepted data and operational records.
+
+```mermaid
+flowchart TB
+    Upload[CSV or Excel] --> Bronze[Bronze raw rows and source]
+    Bronze --> Silver[Silver validation and normalization]
+    Silver --> Review[Preview and confirm]
+    Review --> History[Accepted history without stock deduction]
+    History --> Gold[Gold views and summaries]
+    Manual[Manual sale] --> Tx[Sale and movements in one transaction]
+    Tx --> Gold
+    Gold --> Forecast[Seven-day baseline]
+    Gold --> Risks[Risk and quality checks]
+    Forecast --> Risks
+    Inputs[Expiry, suppliers, sellable stock and arrivals] --> Risks
+    Risks --> Advice[Explain proposed quantities and costs]
+    Budget[Optional budget] --> Advice
+    Advice --> Owner[Owner decision]
+```
+
+## Intelligence and analytics
+
+### Forecasts and risks
+
+Forecast the next seven days for each store and product. A moving average uses recent observations. A seasonal-naive baseline repeats the corresponding prior period, such as last week's weekdays. Evaluate on later dates using only information known at the cutoff. Report mean absolute error (MAE) in the series’ own units. Use weighted absolute percentage error (WAPE) only when total absolute actuals are meaningfully above zero.
+
+Flag insufficient history, missing days and stockouts that hide unmet demand. Never invent accuracy or confidence probabilities. Check daily projected balances for shortages, slow demand against excess stock, lots unlikely to sell before expiry, late supplier deliveries and data gaps. Explain which observations triggered each alert.
+
+### Purchase baseline
+
+`Recommended quantity = max(0, forecasted demand + safety stock - sellable stock - confirmed incoming stock)`
+
+Use consistent units. Omit optional safety stock when absent and show that assumption. Count incoming quantities only when confirmed and due in time. Compare each day's projected balance with arrivals and remaining shelf life. A delivery on Friday cannot prevent a shortage on Tuesday. Flag lead times longer than the seven-day horizon. Do not extrapolate silently.
+
+Estimate spending from suggested quantities and known unit costs. If the owner supplies a budget, keep the total proposed spend within it and show any unmet need. Separate unpriced lines from a budget-checked proposal. Missing history or lead times lower reliability. If stock is unknown, request a count before giving a firm quantity. Show the arithmetic and let the owner decide.
+
+### Business KPIs and proposed views
+
+| Question | Proposed store-scoped views | Interpretation |
+|---|---|---|
+| What is on hand and usable? | `vw_inventory_balance`, `vw_sellable_stock`, `vw_expiring_products` | Derive physical quantities from movements, separate unsellable units and flag expiry. Value remaining stock only where batch costs are known. |
+| What sold? | `vw_daily_product_sales`, `vw_monthly_revenue` | Sum accepted sales at historical selling prices, accounting for confirmed returns and cancellations once. |
+| What is still due? | `vw_supplier_performance`, `vw_pending_purchases` | Compare promised and actual deliveries and ordered versus posted quantities. |
+| Can we trust the result? | `vw_data_quality_summary` | Report missing inputs, duplicates, rejected rows and coverage. |
+| What did sales earn? | `vw_product_profitability` | Cost of goods sold (COGS) uses the historical cost of units sold. Gross profit equals revenue less COGS. Estimated operating profit subtracts recorded operating expenses from gross profit. |
+
+Never deduct purchases again after COGS. Disclose how much of the period has known costs. Withhold full profit or inventory totals when costs are incomplete. Show any supported subset with its coverage. Optional expenses may be absent, in which case operating profit is unavailable.
+
+## Development environment
+
+| Evidence | Observation |
+|---|---|
+| Earlier environment audit | Windows 10, Python 3.12.10 (64-bit), pip 25.0.1, venv available, Node.js 26.14.0, npm 11.21.3 via `npm.cmd`, Git 2.52.0.windows.1 and VS Code installed. |
+| Earlier PostgreSQL audit | PostgreSQL 17.10 binaries were available. Existing services were running and ports 5432 and 5433 accepted connections. Leave those instances untouched. The default CLI tools resolved to PostgreSQL 16 at audit time. |
+| Owner confirmation | The laptop has 16 GB RAM. The owner reports creating an empty private GitHub repository. No local remote is configured. |
+| Owner confirmation after the audit | The dedicated PostgreSQL cluster was initialized and started, the application role and development database were created, and an application connection succeeded. Sprint 0 did not connect to PostgreSQL or verify current server state. |
+
+**Dedicated development configuration reported by the owner**
+
+| Setting | Value |
+|---|---|
+| Server | PostgreSQL 17.10 at `127.0.0.1:55432` |
+| Database | `supplylens_dev` |
+| Administrator / application roles | `supplylens_admin` / `supplylens_app` |
+| Authentication | SCRAM-SHA-256 |
+| Startup | Manual with PostgreSQL 17 `pg_ctl` |
+| Data directory | `%LOCALAPPDATA%\SupplyLens\PostgreSQL17\data` |
+
+Use the version 17 tools explicitly when a database task is authorized. Keep passwords out of documentation. Verify Node compatibility when choosing frontend package versions.
+
+## Planned repository structure
+
+Create each directory when its work is approved. Only the four root files and local Git metadata exist at initialization.
+
+| Directory | Responsibility |
+|---|---|
+| `frontend/` | React pages, reusable UI, API client and frontend tests |
+| `backend/` | Python dependencies, application, migrations and backend tests |
+| `backend/app/` | Assemble the backend modules into one application |
+| `backend/app/api/` | REST routes and HTTP responses |
+| `backend/app/models/` | SQLAlchemy persistence models |
+| `backend/app/schemas/` | Pydantic requests and responses |
+| `backend/app/services/` | Business rules and transaction boundaries |
+| `backend/app/core/` | Configuration, authentication and security |
+| `backend/app/db/` | Database sessions and data access |
+| `backend/app/intelligence/` | Forecasts, risks and purchase recommendations |
+| `backend/app/pipelines/` | Import mapping, validation and transformation |
+| `backend/tests/` | Pytest checks |
+| `backend/alembic/` | Versioned database migrations |
+| `data/` | Local dataset workspace |
+| `data/raw/` | Original source exports |
+| `data/processed/` | Cleaned local outputs |
+| `data/synthetic/` | Labeled fictional records |
+| `scripts/` | Approved repeatable developer utilities |
+| `docs/` | Additional specifications linked from this README |
+
+## Development methodology
+
+Start with an owner-approved task and its acceptance criteria. Read the rulebook, inspect existing work, explain the proposed design and make the smallest coherent change. Verify success and failure cases, record results here, update the learning guide when needed and stop for owner review.
+
+- **Approved design** means the owner accepted a decision.
+- **Planned** means work remains.
+- **Implemented** requires an identifiable working change.
+- **Tested** requires recorded checks and outcomes. State the exact behavior covered and any failures.
+
+### Testing and deployment
+
+Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. No application tests exist yet.
+
+Demonstrate locally first. Render for application hosting and Neon for PostgreSQL are proposed demo options. Recheck free-tier eligibility, quotas, suspension, storage, retention and privacy before any deployment. Use labeled synthetic data for the demo. No paid services are authorized.
+
+## Roadmap
+
+This four-person final-year project has approximately one month, 1–2 hours per day from the main developer and zero additional budget. The sequence below is a proposal. Delivering all 19 capabilities within that time is uncertain.
+
+| Sprint | Focus | Status |
+|---|---|---|
+| 0 | Documentation, ignore rules and local Git | Complete |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | Planned |
+| 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
+| 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
+| 4 | Integrated checks, fictional demo and presentation | Planned |
+
+**Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
+
+**Current limitations.** No application, schema, dataset, measured forecast performance or deployment exists from this sprint. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+
+### Technical decision log
+
+| Decision | Reason | Status |
+|---|---|---|
+| Modular monolith and REST | Keep deployment simple and enforce a single authorization boundary | Approved |
+| Dedicated PostgreSQL 17 cluster | Isolate development from existing installations | Owner reports configured |
+| Movement history and posted receipts | Trace balances and avoid counting undelivered goods | Approved |
+| Quick purchase by default | Reduce steps for everyday buying | Approved |
+| Separate historical imports | Protect current inventory from double deductions | Approved |
+| Seven-day baselines and owner review | Make assumptions visible and preserve purchasing authority | Approved |
+| Local development under OneDrive | Use the owner-selected workspace without relocation | Approved |
+
+Docker is unnecessary for Version 1. Introducing Docker, Spark, Kafka, Airflow, Kubernetes, Redis, TensorFlow or microservices requires approval.
+
+## Development activity log
+
+For each task record the ID, date, objective, implementation details, files changed, commands executed, technical concepts, verification, actual results, issues and solutions, remaining limitations and completion status. Never include secrets in command records.
+
+### S0 · 2026-12-26 · Local initialization
+
+- **Objective and work.** Establish a documentation-first project. Created README.md, AGENTS.md, knowme.md and .gitignore in the approved empty folder. Initialized the local repository once with `git init -b main`.
+- **Commands and concepts.** Used `Get-ChildItem -Force`, `git rev-parse --show-toplevel`, `Set-Content`, `git symbolic-ref --short HEAD`, `git status --short --branch`, `git remote -v` and `git check-ignore --no-index` to inspect the workspace, write the documents and check Git tracking.
+- **Verification and resolution.** The sandbox user differed from the folder owner. A per-command `safe.directory` setting scoped to this repository allowed verification. All four files existed and were untracked on main, with zero commits or remotes. Git ignored debug.log and allowed .env.example.
+- **Outcome.** Complete for initialization. No application tests or database checks were run. The OneDrive limitation remains.
+
+### S0-R1 · 2026-12-26 · Requirements review
+
+- **Objective and work.** Align the existing four files with the revised Sprint 0 brief. Document receipt relationships, budget and timing rules, financial coverage, team learning examples and portable paths. Refine exclusions for local data and secrets.
+- **Preflight.** `Get-Location`, `Get-ChildItem -Force`, `Get-Content`, `Get-FileHash`, `git rev-parse --show-toplevel`, `git -C .. rev-parse --show-toplevel`, `git status --short --branch --untracked-files=all` and `git remote` confirmed the expected root, no parent repository and four untracked files on main. Reused the existing repository.
+- **Changes and concepts.** Updated README.md, AGENTS.md, knowme.md and .gitignore in place using PowerShell and `[System.IO.File]::WriteAllText` with file hash checks. Covered transactional posting, import idempotency, data sufficiency and budget limits.
+- **Verification.** Read back UTF-8 content and checked 19 MVP capabilities, exactly 26 table names, nine proposed views, two flowcharts, four ER diagrams, 25 local links and 20 interview or viva questions. A pattern scan found no personal profile paths or common secret formats. Diagram rendering was not tested.
+- **Problems and solutions.** The initial piped `git check-ignore --no-index --stdin` check yielded inconsistent matches. Passing paths directly to `git check-ignore --no-index` confirmed 31 exclusions and 16 trackable examples. The first document check counted a table heading and mishandled question marks in links. Corrected the checks and verified all targets.
+- **Outcome.** Complete for Sprint 0. `git symbolic-ref --short HEAD`, `git status --short --branch`, `git ls-files --stage` and `git remote` confirmed main, four untracked files, no staged entries, no commits and no remote. The secret scan was limited to the four files. No application tests, database connections or dataset operations ran.
+
+**Next recommended task, pending approval.** Define the first Sprint 1 acceptance criteria for signing in, selecting an authorized store and denying access to another store. Keep product registration and initial stock as the next standalone workflow. No Sprint 1 work has started.
