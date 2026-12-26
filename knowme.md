@@ -1,8 +1,8 @@
 # SupplyLens team learning and viva guide
 
-**What we can claim today.** Sprint 0 established the documentation and local Git repository. The application, schema, import pipeline, forecasts and demo are planned. The examples below are fictional teaching exercises. Nobody has measured a sales improvement or forecast accuracy for SupplyLens.
+**What we can claim today.** Sprint 0 established the documentation and local Git repository. S1-02 added the health endpoint and its test. The owner reports that dependency installation, compatibility checking, Pytest, server startup, the health response, and Swagger UI all succeeded. Codex has not repeated those runtime checks during finalization. Business application features, schema, imports, forecasts and demo are planned. The examples below are fictional teaching exercises. Nobody has measured a sales improvement or forecast accuracy for SupplyLens.
 
-[Pitch](#what-is-supplylens) · [Store example](#one-day-at-freshmart) · [Design](#how-the-parts-fit-together) · [Data](#from-a-spreadsheet-to-a-report) · [Purchasing](#how-much-should-we-buy) · [KPIs](#reading-the-business-numbers) · [Interview](#interview-practice) · [Viva](#college-viva-practice) · [Demo](#proposed-demonstration)
+[Pitch](#what-is-supplylens) Â· [Store example](#one-day-at-freshmart) Â· [Design](#how-the-parts-fit-together) Â· [Data](#from-a-spreadsheet-to-a-report) Â· [Purchasing](#how-much-should-we-buy) Â· [KPIs](#reading-the-business-numbers) Â· [Interview](#interview-practice) Â· [Viva](#college-viva-practice) Â· [Demo](#proposed-demonstration)
 
 ## What is SupplyLens?
 
@@ -10,11 +10,11 @@ SupplyLens is a planned web application for small retail businesses. It should h
 
 ### 30-second pitch
 
-“Imagine a shop with milk in the fridge, some about to expire and more arriving late. How much should the owner buy today? We’re designing SupplyLens to combine sales, batches, deliveries and billing exports. It will show a seven-day estimate, highlight risks and explain a suggested purchase within the owner's budget. The owner makes the decision.”
+â€œImagine a shop with milk in the fridge, some about to expire and more arriving late. How much should the owner buy today? Weâ€™re designing SupplyLens to combine sales, batches, deliveries and billing exports. It will show a seven-day estimate, highlight risks and explain a suggested purchase within the owner's budget. The owner makes the decision.â€
 
 ### Two-to-five-minute explanation
 
-“General stores and supermarkets make purchasing decisions every day. A stock count can include items that have expired. A supplier may deliver only part of an order. A sales report can show zero sales because the shelf was empty, even though customers wanted the product. We want to help owners see these differences.
+â€œGeneral stores and supermarkets make purchasing decisions every day. A stock count can include items that have expired. A supplier may deliver only part of an order. A sales report can show zero sales because the shelf was empty, even though customers wanted the product. We want to help owners see these differences.
 
 Our design supports two starting points. A shop can register products and opening stock, record sales and receive goods directly. A shop that already has billing software can upload a CSV or Excel export. It can check the column mapping, preview rejected rows and confirm the import. Yesterday's imported sales must never deduct today's stock again.
 
@@ -22,7 +22,7 @@ We plan to keep an inventory history for each batch. A sale and its stock deduct
 
 For purchasing, we plan to compare a recent average with last week's pattern. We will consider what can be sold, what will arrive in time, what may expire and what the owner wants to spend. If cost data is missing, we cannot promise that an order fits the budget. If a delivery comes too late, the owner should see the likely shortage even when the week's totals look adequate.
 
-React will display the workflows. A Python backend using FastAPI will check permissions and business rules. PostgreSQL will store related records together. We chose one backend with separate modules to keep development manageable for four people. Our first milestone is documentation and local Git setup. The workflows, evaluation and demonstration are future work.”
+React will display the workflows. A Python backend using FastAPI will check permissions and business rules. PostgreSQL will store related records together. We chose one backend with separate modules to keep development manageable for four people. Our first milestone is documentation and local Git setup. The workflows, evaluation and demonstration are future work.â€
 
 The intended distinction is the connection between everyday operations and an explanation the owner can question. Market fit remains to be tested. Version 1 excludes full statutory point-of-sale (POS) billing. Electrical shops and other retailers are possible later audiences.
 
@@ -59,13 +59,13 @@ A primary key identifies one record. A foreign key points to a related record. T
 
 | Relationship | Business meaning |
 |---|---|
-| Users ↔ stores | A membership connects one user and one store with a role. A person can work at several stores. A session represents a signed-in user. |
-| Category → products → batches → movements | Follow a product from the catalog to a specific lot and its history. Sum signed movements to explain physical stock. |
-| Sale → sale items | One checkout can have multiple products. Each line keeps the quantity and actual price. |
-| Suppliers ↔ products | A supplier can offer many products and a product can have several suppliers. Their link holds terms such as lead time. |
-| Purchase order → lines and deliveries | A receipt item identifies the ordered line and received batch. Several deliveries can satisfy one line. Supplier return items identify the batches sent back. |
-| Import job → rows | A file has many source rows. Keeping their status lets us explain rejections and retries. |
-| Run → results | Forecast and recommendation runs group product results by method and time. Risk alerts preserve evidence. Expenses are optional store records. |
+| Users â†” stores | A membership connects one user and one store with a role. A person can work at several stores. A session represents a signed-in user. |
+| Category â†’ products â†’ batches â†’ movements | Follow a product from the catalog to a specific lot and its history. Sum signed movements to explain physical stock. |
+| Sale â†’ sale items | One checkout can have multiple products. Each line keeps the quantity and actual price. |
+| Suppliers â†” products | A supplier can offer many products and a product can have several suppliers. Their link holds terms such as lead time. |
+| Purchase order â†’ lines and deliveries | A receipt item identifies the ordered line and received batch. Several deliveries can satisfy one line. Supplier return items identify the batches sent back. |
+| Import job â†’ rows | A file has many source rows. Keeping their status lets us explain rejections and retries. |
+| Run â†’ results | Forecast and recommendation runs group product results by method and time. Risk alerts preserve evidence. Expenses are optional store records. |
 
 See the [26-table dictionary](README.md#table-dictionary) for exact names. The diagrams describe an approved logical model. No tables were created in Sprint 0.
 
@@ -93,29 +93,29 @@ First estimate the next seven days. A moving average smooths recent sales. If da
 Suppose a shop expects to sell 28 tins this week. It wants 4 extra tins as a buffer. It has 10 sellable tins and 6 more confirmed to arrive before they are needed.
 
 - Start with demand plus optional safety stock. Subtract sellable stock and timely confirmed arrivals. Never suggest a negative purchase.
-- The baseline gives **max(0, 28 + 4 − 10 − 6) = 16 tins**.
-- At ₹30 per tin, 16 would cost ₹480. A ₹300 budget covers **10 tins** if tins can be bought individually and this is the only item. Show the remaining gap of 6 and let the owner decide.
+- The baseline gives **max(0, 28 + 4 âˆ’ 10 âˆ’ 6) = 16 tins**.
+- At â‚¹30 per tin, 16 would cost â‚¹480. A â‚¹300 budget covers **10 tins** if tins can be bought individually and this is the only item. Show the remaining gap of 6 and let the owner decide.
 - If those incoming tins arrive too late, the daily balance can fall below zero earlier in the week. Check lead time and flag needs beyond the seven-day horizon.
 
 **Five risks to explain.** Demand can exhaust sellable stock. Slow sales can leave excess stock. Batches can expire before sale. A supplier can deliver late. Missing or duplicated records can distort all four signals. Show weak evidence explicitly. Unknown cost prevents a budget guarantee and unknown stock prevents a firm quantity. Never invent a confidence percentage.
 
 ## Reading the business numbers
 
-A key performance indicator (KPI) helps answer a business question. In a separate fictional example, a store sells 10 items at ₹50 each. Each sold item cost ₹32. Assume no returns and ₹60 in relevant operating expenses for that period.
+A key performance indicator (KPI) helps answer a business question. In a separate fictional example, a store sells 10 items at â‚¹50 each. Each sold item cost â‚¹32. Assume no returns and â‚¹60 in relevant operating expenses for that period.
 
 | KPI | Calculation | Interpretation |
 |---|---|---|
-| Revenue | 10 × ₹50 = ₹500 | Value of sales |
-| Cost of goods sold (COGS) | 10 × ₹32 = ₹320 | Cost attributable to sold items |
-| Gross profit | ₹500 − ₹320 = ₹180 | Sales after covering those goods |
-| Estimated operating profit | ₹180 − ₹60 = ₹120 | Gross profit after recorded operating expenses |
-| Inventory value | 5 remaining items at ₹32 = ₹160 | Cost of those unsold units, assuming the same known unit cost |
+| Revenue | 10 Ã— â‚¹50 = â‚¹500 | Value of sales |
+| Cost of goods sold (COGS) | 10 Ã— â‚¹32 = â‚¹320 | Cost attributable to sold items |
+| Gross profit | â‚¹500 âˆ’ â‚¹320 = â‚¹180 | Sales after covering those goods |
+| Estimated operating profit | â‚¹180 âˆ’ â‚¹60 = â‚¹120 | Gross profit after recorded operating expenses |
+| Inventory value | 5 remaining items at â‚¹32 = â‚¹160 | Cost of those unsold units, assuming the same known unit cost |
 
 Subtracting purchases again would double count costs. If costs are missing, report known coverage and withhold unsupported totals. Optional expenses left blank do not mean zero expenses. Other useful measures include sellable quantities, units nearing expiry, open order quantities and late deliveries.
 
 ## Authentication and security
 
-Authentication answers “Who signed in?” Authorization asks “May this person perform this action in this store?” A valid login alone cannot grant access to another shop.
+Authentication answers â€œWho signed in?â€ Authorization asks â€œMay this person perform this action in this store?â€ A valid login alone cannot grant access to another shop.
 
 The planned backend will check passwords using Argon2 hashes. A server-side session remembers the login and can be revoked. An HttpOnly cookie limits JavaScript access to the session identifier. Cross-site request forgery (CSRF) protection helps stop another site from submitting an unwanted change using a signed-in browser. Every request needs the appropriate role and store membership. Secrets belong in server environment variables. The browser never receives a database password.
 
@@ -153,7 +153,7 @@ The planned backend will check passwords using Argon2 hashes. A server-side sess
 
 ## College viva practice
 
-1. **What is the project’s main objective?** Help small retailers make informed stock and purchasing decisions while retaining control.
+1. **What is the projectâ€™s main objective?** Help small retailers make informed stock and purchasing decisions while retaining control.
 2. **Why track expiry at batch level?** Deliveries of the same product can expire on different dates.
 3. **What is the difference between a purchase and a receipt?** An order records intent. A posted receipt records accepted goods and adds the received quantity.
 4. **Why can physical stock exceed sellable stock?** Expired or damaged items can still be on the premises.
@@ -162,7 +162,7 @@ The planned backend will check passwords using Argon2 hashes. A server-side sess
 7. **Why start with simple forecasts?** The owner can follow the arithmetic and the team can measure a baseline before considering advanced models.
 8. **What if the owner skips expense entry?** Gross profit may be available if costs are known. Estimated operating profit needs adequate expense records.
 9. **Can a recommendation order stock?** No. The owner reviews, changes or declines the suggestion.
-10. **What has actually been completed?** The documentation, ignore rules and local Git setup. Application workflows and performance results remain future work.
+10. **What has actually been completed?** Sprint 0 documentation and Git setup, followed by the S1-02 FastAPI health endpoint and automated test. The owner reports successful runtime verification. Business workflows and performance results remain future work.
 
 ## Proposed demonstration
 
@@ -175,6 +175,30 @@ After implementation, introduce FreshMart as fictional. Four teammates can rehea
 
 ## Limits and future scope
 
-This demonstration has not been run. The owner reported a successful connection to the dedicated PostgreSQL 17 database. Sprint 0 did not check that connection. There is no application test evidence, measured forecast quality or online demo yet. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
+This demonstration has not been run. The owner reported a successful connection to the dedicated PostgreSQL 17 database. Sprint 0 did not check that connection. The owner reports a passing S1-02 Pytest run, but no count or timing was provided. Forecast quality and an online demo remain unverified. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
 
 Possible later work includes full POS billing, direct billing APIs, invoice OCR, voice entry, advanced barcode workflows, regional languages, scikit-learn after baseline evaluation, home delivery and pipeline orchestration. Update this guide with real evidence as the [project record](README.md#development-activity-log) changes.
+
+## First backend request (S1-02)
+
+**What is FastAPI?** It is the Python framework that receives HTTP requests and maps a URL to a function. The initial SupplyLens application is in `backend/app/main.py`. Its metadata names the service and sets version 0.1.0.
+
+**What is Uvicorn?** It is the ASGI server process that runs the FastAPI application and listens for HTTP requests. It does not contain the SupplyLens business rules.
+
+**What is a REST API?** It is an HTTP interface organized around resources and standard methods. A client sends a request such as GET to a URL and receives a status and response body. This first GET reads API process status and does not change business data.
+
+**What is a health endpoint?** `GET /api/health` is a small route that confirms the API process can answer a request. It is not a database connection test. The planned response is `{"status":"ok","service":"SupplyLens"}`.
+
+**What is HTTP 200?** It is the success status for this GET request. A 200 response paired with the expected JSON is what `backend/tests/test_health.py` checks.
+
+**What is Swagger UI?** FastAPI generates an interactive view of its OpenAPI description at `/docs`. After the server starts, a developer can inspect and try the health route there.
+
+**Request path:** A browser or test client sends GET `/api/health` to Uvicorn. Uvicorn passes it to FastAPI. FastAPI selects `get_health`, which returns the two fields. FastAPI serializes them as JSON and sends HTTP 200. No database or authentication layer is involved yet.
+
+The code and Pytest check have been written. The owner reports that the dependencies were installed, the test passed, the server started, the health endpoint responded, and Swagger UI loaded. These are owner-reported runtime results, not checks repeated by Codex.
+
+### Verified backend milestone reported by the project owner
+
+The existing Python 3.12 virtual environment contains FastAPI 0.168.5, Uvicorn 0.58.0, Pydantic 2.14.4, Pytest 9.2.0 and HTTPX 0.29.0. The application requirements pin the first three. The development requirements include those application pins and add the last two. This separation lets the runtime installation avoid test tools.
+
+The owner reports a successful `pip check`, Pytest run, FastAPI server startup, `GET /api/health` response and Swagger UI visit. No test count or duration was supplied. The health response proves the API can respond at that moment. It does not assess database connectivity or the future business modules. Codex did not run the test or start the server during finalization.

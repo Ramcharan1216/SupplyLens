@@ -4,9 +4,9 @@
 
 SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
 
-**Sprint 0 is complete.** The four project files and a local Git repository on `main` exist. All application features, schema objects and security controls below are planned. No application tests or forecasting evaluations have run.
+**Sprint 0 is complete. S1-02 backend foundation is implemented.** The project owner reports successful dependency installation, compatibility checking, Pytest, server startup, health response and Swagger UI. These runtime results were not independently repeated in this finalization. Business features, schema objects and security controls remain planned. No forecasting evaluation has run.
 
-[Scope](#scope) · [Architecture](#architecture) · [Workflows](#workflows) · [Database](#logical-database) · [Data](#data-strategy) · [Intelligence](#intelligence-and-analytics) · [Environment](#development-environment) · [Roadmap](#roadmap) · [Activity log](#development-activity-log)
+[Scope](#scope) Â· [Architecture](#architecture) Â· [Workflows](#workflows) Â· [Database](#logical-database) Â· [Data](#data-strategy) Â· [Intelligence](#intelligence-and-analytics) Â· [Environment](#development-environment) Â· [Roadmap](#roadmap) Â· [Activity log](#development-activity-log)
 
 This README is the project record. [AGENTS.md](AGENTS.md) governs development. [knowme.md](knowme.md) explains the design with examples for the team.
 
@@ -20,7 +20,7 @@ SupplyLens aims to make inventory visible, reduce stockouts, overstock and expir
 
 **Market considerations.** Validate whether owners can register an unfamiliar product unaided, map their existing billing columns and explain a suggested order. Time spent entering data, differing billing formats and incomplete cost records may limit adoption. Market fit and competitor advantages remain unverified. Electrical shops and other retail sectors are future audiences.
 
-**Design direction.** Use Katana as inspiration for inventory, purchasing, product workflows and navigation. Study Potara Studio’s Quantara Inventory Management Dashboard for KPI cards, chart placement and information hierarchy. Use original SupplyLens layouts, branding and assets. Give owners with limited digital experience plain labels, few required fields, keyboard access, readable contrast and text alongside color indicators.
+**Design direction.** Use Katana as inspiration for inventory, purchasing, product workflows and navigation. Study Potara Studioâ€™s Quantara Inventory Management Dashboard for KPI cards, chart placement and information hierarchy. Use original SupplyLens layouts, branding and assets. Give owners with limited digital experience plain labels, few required fields, keyboard access, readable contrast and text alongside color indicators.
 
 ### Functional requirements and approved MVP
 
@@ -29,7 +29,7 @@ The numbered capabilities below are planned. Estimates stay optional wherever th
 | # | Capability | What the owner or staff member should be able to do |
 |---|---|---|
 | 1 | Authentication and stores | Sign in and work within an authorized membership and role. |
-| 2 | Products and categories | Add and categorize the store’s own products. |
+| 2 | Products and categories | Add and categorize the storeâ€™s own products. |
 | 3 | Inventory and movements | Enter known opening stock and trace changes to source events. |
 | 4 | Batch expiry | Track different expiry dates for lots of the same product. |
 | 5 | Basic sales | Record sale lines, preserve prices and deduct stock atomically. |
@@ -128,7 +128,7 @@ The 26 approved tables are a logical target. No physical schema, models, views o
 | Inventory | stock_movements | Signed changes for a store, product and batch traceable to their source event. |
 | Sales | sales | Store transaction header and business date grouping sale items. |
 | Sales | sale_items | Product and quantity on a sale with the original selling price and known cost. |
-| Supply | suppliers | Store’s trading partners for orders, product terms and returns. |
+| Supply | suppliers | Storeâ€™s trading partners for orders, product terms and returns. |
 | Supply | supplier_products | Many-to-many supplier and product link carrying known terms and lead time. |
 | Purchasing | purchase_orders | Quick or planned order for a store and supplier, grouping lines and deliveries. |
 | Purchasing | purchase_order_items | Product, ordered quantity and quoted unit cost on an order. |
@@ -211,7 +211,7 @@ erDiagram
 
 | Source | Planned use | Limits |
 |---|---|---|
-| [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) · [Research paper](https://arxiv.org/abs/2505.16319) | Primary real-world forecast evaluation and stockout analysis | CC BY 4.0. Sales quantities are normalized. Never interpret them as physical stock units or money. |
+| [FreshRetailNet-50K](https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K) Â· [Research paper](https://arxiv.org/abs/2505.16319) | Primary real-world forecast evaluation and stockout analysis | CC BY 4.0. Sales quantities are normalized. Never interpret them as physical stock units or money. |
 | [UCI Online Retail](https://archive.ics.uci.edu/dataset/352/online+retail) | Secondary Excel ingestion, billing validation, duplicate, cancellation and return detection | CC BY 4.0. Preserve the source context of a UK online retailer. It cannot represent an Indian supermarket. |
 | SupplyLens FreshMart | Proposed fictional Indian supermarket in INR, one store, about 100 products, 10 suppliers and 12 months | Label all outputs synthetic. Reconcile sales, purchases, returns and batch movements. Include supplier delays, expiry, expenses, logistics and deliberate quality issues. |
 
@@ -243,7 +243,7 @@ flowchart TB
 
 ### Forecasts and risks
 
-Forecast the next seven days for each store and product. A moving average uses recent observations. A seasonal-naive baseline repeats the corresponding prior period, such as last week's weekdays. Evaluate on later dates using only information known at the cutoff. Report mean absolute error (MAE) in the series’ own units. Use weighted absolute percentage error (WAPE) only when total absolute actuals are meaningfully above zero.
+Forecast the next seven days for each store and product. A moving average uses recent observations. A seasonal-naive baseline repeats the corresponding prior period, such as last week's weekdays. Evaluate on later dates using only information known at the cutoff. Report mean absolute error (MAE) in the seriesâ€™ own units. Use weighted absolute percentage error (WAPE) only when total absolute actuals are meaningfully above zero.
 
 Flag insufficient history, missing days and stockouts that hide unmet demand. Never invent accuracy or confidence probabilities. Check daily projected balances for shortages, slow demand against excess stock, lots unlikely to sell before expiry, late supplier deliveries and data gaps. Explain which observations triggered each alert.
 
@@ -273,7 +273,7 @@ Never deduct purchases again after COGS. Disclose how much of the period has kno
 |---|---|
 | Earlier environment audit | Windows 10, Python 3.12.10 (64-bit), pip 25.0.1, venv available, Node.js 26.14.0, npm 11.21.3 via `npm.cmd`, Git 2.52.0.windows.1 and VS Code installed. |
 | Earlier PostgreSQL audit | PostgreSQL 17.10 binaries were available. Existing services were running and ports 5432 and 5433 accepted connections. Leave those instances untouched. The default CLI tools resolved to PostgreSQL 16 at audit time. |
-| Owner confirmation | The laptop has 16 GB RAM. The owner reports creating an empty private GitHub repository. No local remote is configured. |
+| Owner confirmation and local Git check | The laptop has 16 GB RAM according to the owner. The owner reports a successful initial push to the private GitHub repository. A local `origin` remote is configured. No push occurred during S1-02 finalization. |
 | Owner confirmation after the audit | The dedicated PostgreSQL cluster was initialized and started, the application role and development database were created, and an application connection succeeded. Sprint 0 did not connect to PostgreSQL or verify current server state. |
 
 **Dedicated development configuration reported by the owner**
@@ -291,7 +291,7 @@ Use the version 17 tools explicitly when a database task is authorized. Keep pas
 
 ## Planned repository structure
 
-Create each directory when its work is approved. Only the four root files and local Git metadata exist at initialization.
+Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, and S1-02 added `backend/app/` and `backend/tests/`.
 
 | Directory | Responsibility |
 |---|---|
@@ -326,25 +326,25 @@ Start with an owner-approved task and its acceptance criteria. Read the rulebook
 
 ### Testing and deployment
 
-Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. No application tests exist yet.
+Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The health endpoint has an automated Pytest test. The owner reports that it passed, without providing a count or timing. Future business workflow tests remain planned.
 
 Demonstrate locally first. Render for application hosting and Neon for PostgreSQL are proposed demo options. Recheck free-tier eligibility, quotas, suspension, storage, retention and privacy before any deployment. Use labeled synthetic data for the demo. No paid services are authorized.
 
 ## Roadmap
 
-This four-person final-year project has approximately one month, 1–2 hours per day from the main developer and zero additional budget. The sequence below is a proposal. Delivering all 19 capabilities within that time is uncertain.
+This four-person final-year project has approximately one month, 1â€“2 hours per day from the main developer and zero additional budget. The sequence below is a proposal. Delivering all 19 capabilities within that time is uncertain.
 
 | Sprint | Focus | Status |
 |---|---|---|
 | 0 | Documentation, ignore rules and local Git | Complete |
-| 1 | Backend foundation, authentication, store isolation, catalog and migrations | Planned |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. S1-02 foundation implemented; owner reports runtime verification complete. Remaining Sprint 1 capabilities are planned. |
 | 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
 | 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
 | 4 | Integrated checks, fictional demo and presentation | Planned |
 
 **Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
 
-**Current limitations.** No application, schema, dataset, measured forecast performance or deployment exists from this sprint. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+**Current limitations.** The health endpoint and its test are implemented, with runtime success reported by the owner. Codex did not repeat runtime checks during finalization. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
 
 ### Technical decision log
 
@@ -364,14 +364,14 @@ Docker is unnecessary for Version 1. Introducing Docker, Spark, Kafka, Airflow, 
 
 For each task record the ID, date, objective, implementation details, files changed, commands executed, technical concepts, verification, actual results, issues and solutions, remaining limitations and completion status. Never include secrets in command records.
 
-### S0 · 2026-12-26 · Local initialization
+### S0 Â· 2026-12-26 Â· Local initialization
 
 - **Objective and work.** Establish a documentation-first project. Created README.md, AGENTS.md, knowme.md and .gitignore in the approved empty folder. Initialized the local repository once with `git init -b main`.
 - **Commands and concepts.** Used `Get-ChildItem -Force`, `git rev-parse --show-toplevel`, `Set-Content`, `git symbolic-ref --short HEAD`, `git status --short --branch`, `git remote -v` and `git check-ignore --no-index` to inspect the workspace, write the documents and check Git tracking.
 - **Verification and resolution.** The sandbox user differed from the folder owner. A per-command `safe.directory` setting scoped to this repository allowed verification. All four files existed and were untracked on main, with zero commits or remotes. Git ignored debug.log and allowed .env.example.
 - **Outcome.** Complete for initialization. No application tests or database checks were run. The OneDrive limitation remains.
 
-### S0-R1 · 2026-12-26 · Requirements review
+### S0-R1 Â· 2026-12-26 Â· Requirements review
 
 - **Objective and work.** Align the existing four files with the revised Sprint 0 brief. Document receipt relationships, budget and timing rules, financial coverage, team learning examples and portable paths. Refine exclusions for local data and secrets.
 - **Preflight.** `Get-Location`, `Get-ChildItem -Force`, `Get-Content`, `Get-FileHash`, `git rev-parse --show-toplevel`, `git -C .. rev-parse --show-toplevel`, `git status --short --branch --untracked-files=all` and `git remote` confirmed the expected root, no parent repository and four untracked files on main. Reused the existing repository.
@@ -381,3 +381,56 @@ For each task record the ID, date, objective, implementation details, files chan
 - **Outcome.** Complete for Sprint 0. `git symbolic-ref --short HEAD`, `git status --short --branch`, `git ls-files --stage` and `git remote` confirmed main, four untracked files, no staged entries, no commits and no remote. The secret scan was limited to the four files. No application tests, database connections or dataset operations ran.
 
 **Next recommended task, pending approval.** Define the first Sprint 1 acceptance criteria for signing in, selecting an authorized store and denying access to another store. Keep product registration and initial stock as the next standalone workflow. No Sprint 1 work has started.
+
+### S1-02 Â· 2026-12-26 Â· FastAPI backend foundation
+
+**Status at initial implementation:** Source completed while dependency installation and runtime checks were pending. See S1-02 finalization below for the later owner-reported results.
+
+The verified first local documentation commit is `5156eb56046b0c7e79fd51487517a3b120309459` with message `docs: initialize SupplyLens project documentation and architecture`. The project owner reports that the initial push to `origin/main` succeeded. The owner also reports S1-01 complete, with the Python 3.12 virtual environment at `%LOCALAPPDATA%\SupplyLens\venv`. This places installed packages and cache files outside the OneDrive project folder, reducing synchronization conflicts and unnecessary cloud storage. The current task did not modify the environment.
+
+**Implementation:** Created `backend/app/__init__.py`, `backend/app/main.py`, `backend/tests/test_health.py`, `backend/requirements.txt`, and `backend/requirements-dev.txt`. The single FastAPI application has title SupplyLens, a project description, version `0.1.0`, and automatic OpenAPI documentation at `/docs`. `GET /api/health` returns HTTP 200 with `{"status":"ok","service":"SupplyLens"}`. The endpoint reports only API process responsiveness. It does not check database availability or business workflows.
+
+**Dependencies at initial implementation:** The application list contained FastAPI, Uvicorn and Pydantic. The development list included the application list plus Pytest and HTTPX. Versions were left unresolved at that stage. Exact pins and evidence are recorded in the finalization below.
+
+**Owner commands, from the project root in PowerShell:**
+
+```powershell
+$venvPython = Join-Path $env:LOCALAPPDATA 'SupplyLens\venv\Scripts\python.exe'
+& $venvPython -m pip install -r backend\requirements-dev.txt
+Set-Location backend
+& $venvPython -m pytest tests\test_health.py -q
+& $venvPython -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+While Uvicorn runs, open `http://127.0.0.1:8000/docs` for Swagger UI or `http://127.0.0.1:8000/api/health` for the response. Run the test and server commands from `backend/` so `app` imports correctly. Stop the local server with Ctrl+C.
+
+**Verification:** Before editing, `git status --short --branch` showed a clean `main` tracking `origin/main`. The owner-created virtual environment existed and reported Python 3.12.10, but none of the five packages was installed there. Source syntax and file presence were checked after creation. The Pytest test was written to assert status 200 and exact JSON, but it was not run. At that point, runtime API behavior and dependency resolution were unverified. No database connection was attempted.
+
+**Technical concepts:** ASGI application, REST GET endpoint, OpenAPI documentation, dependency separation, TestClient, and virtual environments. **Issues and limits at initial implementation:** Dependency versions were still open then. A health response cannot indicate database health. No authentication, models, migrations, frontend code or deployable production configuration was added. **Files changed:** the five backend files above, README.md and knowme.md. **Commands used:** repository inspection, package metadata lookup, virtual environment version and package inspection, file creation, and read-only syntax verification.
+
+### S1-02 finalization · 2026-12-26
+
+**Objective and implementation status:** Finalize direct dependency pins and document the owner's successful runtime checks. The foundation remains limited to the FastAPI application, `GET /api/health`, and its Pytest test. The endpoint responds with HTTP 200 and `{"status":"ok","service":"SupplyLens"}` according to the owner. Swagger UI is available at `/docs` when the server is running.
+
+| Requirement file | Direct dependencies and exact installed versions |
+|---|---|
+| `backend/requirements.txt` | FastAPI 0.168.5, Uvicorn 0.58.0, Pydantic 2.14.4 |
+| `backend/requirements-dev.txt` | Includes `requirements.txt`, then Pytest 9.2.0 and HTTPX 0.29.0 |
+
+The exact versions above were read from installed distribution metadata in the existing Python 3.12.10 virtual environment at `%LOCALAPPDATA%\SupplyLens\venv`. The owner reports that installation and `pip check` succeeded. This task did not install, upgrade, or resolve dependencies. Pins apply to the five approved direct packages. Transitive packages are not locked here.
+
+**Owner-reported runtime verification:** Dependency installation succeeded. The pip compatibility check passed. Pytest passed. The FastAPI server started. `GET /api/health` returned the expected response. Swagger UI loaded. No test count, timing, HTTP transcript or command output was supplied, so none is asserted. Codex did not rerun those checks in this finalization.
+
+**Startup and checks from the project root in PowerShell:**
+
+```powershell
+$venvPython = Join-Path $env:LOCALAPPDATA 'SupplyLens\venv\Scripts\python.exe'
+Set-Location backend
+& $venvPython -m pip check
+& $venvPython -m pytest tests\test_health.py -q
+& $venvPython -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+While the server runs, inspect `http://127.0.0.1:8000/api/health` and `http://127.0.0.1:8000/docs`. Stop it with Ctrl+C. The health route confirms the API process answers requests. It does not probe PostgreSQL or prove authentication or inventory behavior.
+
+**Files changed:** `backend/requirements.txt`, `backend/requirements-dev.txt`, `README.md`, and `knowme.md`. **Concepts:** direct versus development dependencies, exact version pins, ASGI startup, REST health checks, TestClient and owner-reported evidence. **Commands used by Codex:** read AGENTS.md and README.md, inspect Git and installed package metadata, update the four files, and check file content and diffs. **Remaining limits:** The Pytest count and timing are unknown. No independent runtime test was run during finalization. This task did not connect to PostgreSQL, change application behavior, commit, or push.
