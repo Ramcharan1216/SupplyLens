@@ -1,6 +1,6 @@
 # SupplyLens team learning and viva guide
 
-**What we can claim today.** Sprint 0 established the documentation and local Git repository. S1-02 added the health endpoint and its test. The owner reports that dependency installation, compatibility checking, Pytest, server startup, the health response, and Swagger UI all succeeded. Codex has not repeated those runtime checks during finalization. Business application features, schema, imports, forecasts and demo are planned. The examples below are fictional teaching exercises. Nobody has measured a sales improvement or forecast accuracy for SupplyLens.
+**Current milestone.** SupplyLens has a FastAPI health endpoint and a validated settings loader. The owner reports successful checks through [S1-03](#secure-environment-configuration). Python connectivity to PostgreSQL and the retail workflows are still planned. All store examples below are fictional.
 
 [Pitch](#what-is-supplylens) Â· [Store example](#one-day-at-freshmart) Â· [Design](#how-the-parts-fit-together) Â· [Data](#from-a-spreadsheet-to-a-report) Â· [Purchasing](#how-much-should-we-buy) Â· [KPIs](#reading-the-business-numbers) Â· [Interview](#interview-practice) Â· [Viva](#college-viva-practice) Â· [Demo](#proposed-demonstration)
 
@@ -162,7 +162,7 @@ The planned backend will check passwords using Argon2 hashes. A server-side sess
 7. **Why start with simple forecasts?** The owner can follow the arithmetic and the team can measure a baseline before considering advanced models.
 8. **What if the owner skips expense entry?** Gross profit may be available if costs are known. Estimated operating profit needs adequate expense records.
 9. **Can a recommendation order stock?** No. The owner reviews, changes or declines the suggestion.
-10. **What has actually been completed?** Sprint 0 documentation and Git setup, followed by the S1-02 FastAPI health endpoint and automated test. The owner reports successful runtime verification. Business workflows and performance results remain future work.
+10. **What has actually been completed?** The team has set up Git, a Python environment, a FastAPI health endpoint and validated settings. The owner reports that the tests passed and the settings loaded. The Python backend still needs database integration.
 
 ## Proposed demonstration
 
@@ -175,7 +175,7 @@ After implementation, introduce FreshMart as fictional. Four teammates can rehea
 
 ## Limits and future scope
 
-This demonstration has not been run. The owner reported a successful connection to the dedicated PostgreSQL 17 database. Sprint 0 did not check that connection. The owner reports a passing S1-02 Pytest run, but no count or timing was provided. Forecast quality and an online demo remain unverified. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
+This demonstration has yet to run. The owner previously checked access to the dedicated PostgreSQL instance separately. The Python backend currently validates configuration only. Forecast quality and an online demo remain unverified. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
 
 Possible later work includes full POS billing, direct billing APIs, invoice OCR, voice entry, advanced barcode workflows, regional languages, scikit-learn after baseline evaluation, home delivery and pipeline orchestration. Update this guide with real evidence as the [project record](README.md#development-activity-log) changes.
 
@@ -187,13 +187,13 @@ Possible later work includes full POS billing, direct billing APIs, invoice OCR,
 
 **What is a REST API?** It is an HTTP interface organized around resources and standard methods. A client sends a request such as GET to a URL and receives a status and response body. This first GET reads API process status and does not change business data.
 
-**What is a health endpoint?** `GET /api/health` is a small route that confirms the API process can answer a request. It is not a database connection test. The planned response is `{"status":"ok","service":"SupplyLens"}`.
+**What is a health endpoint?** `GET /api/health` is a small route that confirms the API process can answer a request. It is not a database connection test. The expected response is `{"status":"ok","service":"SupplyLens"}`.
 
 **What is HTTP 200?** It is the success status for this GET request. A 200 response paired with the expected JSON is what `backend/tests/test_health.py` checks.
 
 **What is Swagger UI?** FastAPI generates an interactive view of its OpenAPI description at `/docs`. After the server starts, a developer can inspect and try the health route there.
 
-**Request path:** A browser or test client sends GET `/api/health` to Uvicorn. Uvicorn passes it to FastAPI. FastAPI selects `get_health`, which returns the two fields. FastAPI serializes them as JSON and sends HTTP 200. No database or authentication layer is involved yet.
+**Request path.** For a live request, Uvicorn passes the browser's GET request to FastAPI. FastAPI selects `get_health` and returns HTTP 200 with JSON. The automated test uses `TestClient` to call the app in process without starting Uvicorn. Both paths work independently of database settings.
 
 The code and Pytest check have been written. The owner reports that the dependencies were installed, the test passed, the server started, the health endpoint responded, and Swagger UI loaded. These are owner-reported runtime results, not checks repeated by Codex.
 
@@ -202,3 +202,39 @@ The code and Pytest check have been written. The owner reports that the dependen
 The existing Python 3.12 virtual environment contains FastAPI 0.168.5, Uvicorn 0.58.0, Pydantic 2.14.4, Pytest 9.2.0 and HTTPX 0.29.0. The application requirements pin the first three. The development requirements include those application pins and add the last two. This separation lets the runtime installation avoid test tools.
 
 The owner reports a successful `pip check`, Pytest run, FastAPI server startup, `GET /api/health` response and Swagger UI visit. No test count or duration was supplied. The health response proves the API can respond at that moment. It does not assess database connectivity or the future business modules. Codex did not run the test or start the server during finalization.
+
+## Secure environment configuration
+
+**S1-03 is complete.** The project owner reported that `load_settings()` succeeded and Pytest finished with **16 passed, 1 warning in 1.14 seconds**. The Starlette HTTPX deprecation warning remains unresolved. See the [setup and verification record](README.md#secure-environment-configuration).
+
+### How does the app get its settings?
+
+An **environment variable** is a named value a process receives when it runs. Imagine the private file specifies port `55432`, but a test process sets `SUPPLYLENS_DB_PORT` to `6000`. The test gets port `6000` without editing the file. That priority rule also explains why changing a file might appear to have no effect.
+
+- **Shared template.** `backend/.env.example` records the variable names and local defaults. The password is blank so everyone can use the same template safely.
+- **Private configuration.** The owner created the missing directory and copied the template to `%LOCALAPPDATA%\SupplyLens\config\.env`, outside Git and OneDrive. Separating credentials lets each developer change a password without editing shared code. The file holds plain text and needs to stay private.
+- **File selection.** `SUPPLYLENS_ENV_FILE` can select a different file. Windows uses the private default when no override is set. Other platforms can supply everything through the process environment.
+
+### What does Pydantic Settings do?
+
+Calling `load_settings()` builds a typed `Settings` object. The owner installed `pydantic-settings 2.16.4`, which brought in `python-dotenv 1.2.5` to parse dotenv files. The loader converts a port written as text into a Python integer and checks that it falls between 1 and 65535. It rejects blank database fields and accepts `development`, `test` or `production` as the application mode.
+
+**SecretStr** masks the password during ordinary display. SupplyLens also omits the password from the settings object's representation and hides input values in formatted validation errors. Masking reduces accidental disclosure. The value still exists in memory, and masking does not encrypt the file. Keep the settings object out of logs and API responses.
+
+### What did BUG-001 teach us?
+
+The test module used `tmp_path: Path` in type annotations. Pytest supplies the temporary directory through the `tmp_path` fixture, but Python still needs to know what the name `Path` means when it evaluates the annotation. The import was missing in `backend/tests/test_config.py`. The owner fixed it by adding `from pathlib import Path`.
+
+A syntax check can parse a valid annotation without resolving its names. During test collection, Pytest imports the module and Python can encounter an undefined name before a test body runs. The lesson is to check collection and execution with the project interpreter after changing annotations.
+
+### Does successful validation mean PostgreSQL is connected?
+
+A valid port can point to a stopped server. A non-empty password can still be incorrect. Each check answers a different question.
+
+| Check | What it establishes |
+|---|---|
+| `pip check` | The installed packages satisfy their declared requirements. The owner saw `No broken requirements found.` A library may still warn that an interface is deprecated. |
+| Configuration tests | Temporary files and dummy credentials exercise the validation rules without using the owner's private file. |
+| `load_settings()` | The effective values satisfy the application's rules. This step opens no database connection. |
+| `GET /api/health` | The API can respond to a request independently of the database. |
+| Future Python database connection | The backend will need to reach PostgreSQL, authenticate and check the required access. This integration is still unimplemented. |

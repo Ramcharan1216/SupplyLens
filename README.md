@@ -4,7 +4,7 @@
 
 SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
 
-**Sprint 0 is complete. S1-02 backend foundation is implemented.** The project owner reports successful dependency installation, compatibility checking, Pytest, server startup, health response and Swagger UI. These runtime results were not independently repeated in this finalization. Business features, schema objects and security controls remain planned. No forecasting evaluation has run.
+**Sprint 1 is in progress. S1-01 through S1-03 are complete.** The owner reports that the health endpoint works and `load_settings()` validated the local configuration. Python connectivity to PostgreSQL is still unimplemented. See [S1-03 setup and results](#secure-environment-configuration).
 
 [Scope](#scope) Â· [Architecture](#architecture) Â· [Workflows](#workflows) Â· [Database](#logical-database) Â· [Data](#data-strategy) Â· [Intelligence](#intelligence-and-analytics) Â· [Environment](#development-environment) Â· [Roadmap](#roadmap) Â· [Activity log](#development-activity-log)
 
@@ -274,7 +274,7 @@ Never deduct purchases again after COGS. Disclose how much of the period has kno
 | Earlier environment audit | Windows 10, Python 3.12.10 (64-bit), pip 25.0.1, venv available, Node.js 26.14.0, npm 11.21.3 via `npm.cmd`, Git 2.52.0.windows.1 and VS Code installed. |
 | Earlier PostgreSQL audit | PostgreSQL 17.10 binaries were available. Existing services were running and ports 5432 and 5433 accepted connections. Leave those instances untouched. The default CLI tools resolved to PostgreSQL 16 at audit time. |
 | Owner confirmation and local Git check | The laptop has 16 GB RAM according to the owner. The owner reports a successful initial push to the private GitHub repository. A local `origin` remote is configured. No push occurred during S1-02 finalization. |
-| Owner confirmation after the audit | The dedicated PostgreSQL cluster was initialized and started, the application role and development database were created, and an application connection succeeded. Sprint 0 did not connect to PostgreSQL or verify current server state. |
+| Owner confirmation after the audit | The owner initialized and started the dedicated PostgreSQL cluster, created the application role and development database, and checked access separately. The Python backend has yet to connect to PostgreSQL. |
 
 **Dedicated development configuration reported by the owner**
 
@@ -291,7 +291,7 @@ Use the version 17 tools explicitly when a database task is authorized. Keep pas
 
 ## Planned repository structure
 
-Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, and S1-02 added `backend/app/` and `backend/tests/`.
+Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, S1-02 added `backend/app/` and `backend/tests/`, and S1-03 added `backend/app/core/` for validated settings.
 
 | Directory | Responsibility |
 |---|---|
@@ -326,25 +326,25 @@ Start with an owner-approved task and its acceptance criteria. Read the rulebook
 
 ### Testing and deployment
 
-Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The health endpoint has an automated Pytest test. The owner reports that it passed, without providing a count or timing. Future business workflow tests remain planned.
+Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The current Pytest suite covers configuration and API health. See [S1-03 verification](#owner-reported-results) for the latest run. Business workflow tests remain planned.
 
 Demonstrate locally first. Render for application hosting and Neon for PostgreSQL are proposed demo options. Recheck free-tier eligibility, quotas, suspension, storage, retention and privacy before any deployment. Use labeled synthetic data for the demo. No paid services are authorized.
 
 ## Roadmap
 
-This four-person final-year project has approximately one month, 1â€“2 hours per day from the main developer and zero additional budget. The sequence below is a proposal. Delivering all 19 capabilities within that time is uncertain.
+This four-person final-year project has approximately one month, 1–2 hours per day from the main developer and zero additional budget. The sequence below is a proposal. Delivering all 19 capabilities within that time is uncertain.
 
 | Sprint | Focus | Status |
 |---|---|---|
 | 0 | Documentation, ignore rules and local Git | Complete |
-| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. S1-02 foundation implemented; owner reports runtime verification complete. Remaining Sprint 1 capabilities are planned. |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database integration and business features remain planned. |
 | 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
 | 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
 | 4 | Integrated checks, fictional demo and presentation | Planned |
 
 **Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
 
-**Current limitations.** The health endpoint and its test are implemented, with runtime success reported by the owner. Codex did not repeat runtime checks during finalization. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+**Current limitations.** The API can report its health and the settings module can validate inputs. Neither checks PostgreSQL connectivity. The Starlette HTTPX deprecation warning remains open. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
 
 ### Technical decision log
 
@@ -380,7 +380,7 @@ For each task record the ID, date, objective, implementation details, files chan
 - **Problems and solutions.** The initial piped `git check-ignore --no-index --stdin` check yielded inconsistent matches. Passing paths directly to `git check-ignore --no-index` confirmed 31 exclusions and 16 trackable examples. The first document check counted a table heading and mishandled question marks in links. Corrected the checks and verified all targets.
 - **Outcome.** Complete for Sprint 0. `git symbolic-ref --short HEAD`, `git status --short --branch`, `git ls-files --stage` and `git remote` confirmed main, four untracked files, no staged entries, no commits and no remote. The secret scan was limited to the four files. No application tests, database connections or dataset operations ran.
 
-**Next recommended task, pending approval.** Define the first Sprint 1 acceptance criteria for signing in, selecting an authorized store and denying access to another store. Keep product registration and initial stock as the next standalone workflow. No Sprint 1 work has started.
+**Sprint 0 planning note.** The proposed first business workflow covers signing in, selecting an authorized store and denying access to another store.
 
 ### S1-02 Â· 2026-12-26 Â· FastAPI backend foundation
 
@@ -434,3 +434,81 @@ Set-Location backend
 While the server runs, inspect `http://127.0.0.1:8000/api/health` and `http://127.0.0.1:8000/docs`. Stop it with Ctrl+C. The health route confirms the API process answers requests. It does not probe PostgreSQL or prove authentication or inventory behavior.
 
 **Files changed:** `backend/requirements.txt`, `backend/requirements-dev.txt`, `README.md`, and `knowme.md`. **Concepts:** direct versus development dependencies, exact version pins, ASGI startup, REST health checks, TestClient and owner-reported evidence. **Commands used by Codex:** read AGENTS.md and README.md, inspect Git and installed package metadata, update the four files, and check file content and diffs. **Remaining limits:** The Pytest count and timing are unknown. No independent runtime test was run during finalization. This task did not connect to PostgreSQL, change application behavior, commit, or push.
+
+### Secure environment configuration
+
+**S1-03 · Implemented 2026-12-26 · Finalized 2026-12-27**
+
+The backend now validates configuration on demand. The project owner supplied the installation and runtime results below. Sprint 1 continues. Python database connectivity remains unimplemented.
+
+#### Owner-reported results
+
+| Check | Result |
+|---|---|
+| Installation | `pydantic-settings 2.16.4` installed successfully. It brought in `python-dotenv 1.2.5` as a dependency. |
+| `pip check` | `No broken requirements found.` |
+| BUG-001 | Resolved by the owner, who added `from pathlib import Path` to `backend/tests/test_config.py`. |
+| Pytest | **16 passed, 1 warning in 1.14 seconds.** The Starlette HTTPX deprecation warning remains unresolved. |
+| Private configuration | The directory was initially missing. The owner created it and copied `backend/.env.example` to `%LOCALAPPDATA%\SupplyLens\config\.env`. The private file exists outside OneDrive and Git. |
+| Settings load | `load_settings()` executed successfully. This confirms that the effective settings passed validation. It establishes neither server reachability nor database permissions. |
+
+#### How settings load
+
+The [settings module](backend/app/core/config.py) defines a Pydantic `Settings` class. Importing the module does not load credentials. A caller requests a validated instance through `load_settings()`. The existing `GET /api/health` route works independently of this loader.
+
+1. An explicit `SUPPLYLENS_ENV_FILE` selects a private file. A blank override is invalid.
+2. Without an override, Windows uses `%LOCALAPPDATA%\SupplyLens\config\.env`. Other platforms use process environment variables alone.
+3. Process environment variables override matching file entries. The loader validates the combined values before returning a settings object.
+
+| Variable | Purpose and accepted values |
+|---|---|
+| `SUPPLYLENS_APP_ENV` | Application mode, one of `development`, `test` or `production`. |
+| `SUPPLYLENS_DB_HOST` | Non-blank database host. The template uses `127.0.0.1`. |
+| `SUPPLYLENS_DB_PORT` | Integer from 1 to 65535. The template uses `55432`. |
+| `SUPPLYLENS_DB_NAME` | Non-blank database name. The template uses `supplylens_dev`. |
+| `SUPPLYLENS_DB_USER` | Non-blank application role. The template uses `supplylens_app`. |
+| `SUPPLYLENS_DB_PASSWORD` | Required, non-blank `SecretStr`. The example deliberately leaves it empty. |
+
+The settings representation omits the password. Normal `SecretStr` display masks it, and formatted validation errors hide input values. Keep credentials out of logs, API responses, terminal history and Git. The private file is plain text.
+
+#### Windows setup and verification
+
+The owner has already completed setup. For a new machine with the S1-01 virtual environment, run the following in PowerShell from the repository root. The copy runs only when the destination is missing. The final `$false` prevents overwriting an existing file.
+
+```powershell
+$venvPython = Join-Path $env:LOCALAPPDATA 'SupplyLens\venv\Scripts\python.exe'
+& $venvPython -m pip install -r backend\requirements-dev.txt
+& $venvPython -m pip check
+
+$configDir = Join-Path $env:LOCALAPPDATA 'SupplyLens\config'
+$configFile = Join-Path $configDir '.env'
+New-Item -ItemType Directory -Path $configDir -Force | Out-Null
+if (-not (Test-Path -LiteralPath $configFile)) {
+    $template = (Resolve-Path -LiteralPath 'backend\.env.example').Path
+    [System.IO.File]::Copy($template, $configFile, $false)
+}
+```
+
+For a new copy, fill in the application role's password privately in the local file using an editor. Leave the repository template blank. The tests use temporary files and dummy credentials. The final command below is a separate local check for the owner. It loads the effective configuration and prints only a success message.
+
+```powershell
+Set-Location backend
+& $venvPython -m pytest tests\test_config.py tests\test_health.py -q
+& $venvPython -c "from app.core.config import load_settings; load_settings(); print('Configuration valid')"
+```
+
+#### Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Destination directory missing | Run the directory creation step before copying. Confirm the private filename is exactly `.env` and has no `.txt` extension. |
+| Settings missing or unexpected | Check whether `SUPPLYLENS_ENV_FILE` points elsewhere. Check variable names and precedence without printing values. Verify that the private password field is populated and the port is in range. |
+| Python cannot import `app` or `pydantic_settings` | Run from `backend/` with the S1-01 interpreter. Confirm the development requirements were installed into that same environment. |
+| BUG-001 · `Path` undefined in the configuration tests | The type annotations referenced `Path` without importing it. The owner added `from pathlib import Path` at module scope. Run Pytest to check collection and execution. Syntax parsing alone missed the missing name. |
+| Starlette warns about HTTPX | The test run succeeded with this warning. Keep it open for a separate dependency review. A successful `pip check` only confirms declared package requirements are satisfied. |
+
+#### Activity and evidence
+
+- **Implementation, 2026-12-26.** Added `backend/app/core/__init__.py`, `backend/app/core/config.py`, `backend/.env.example` and `backend/tests/test_config.py`. Added `pydantic-settings==2.16.4` to `backend/requirements.txt` and updated both guides. The configuration tests cover field validation, overrides, masking and Windows path selection.
+- **Initial checks.** At `bcfa7b8`, Codex checked Python syntax and Git ignore rules. The existing health test passed with one Starlette warning. The settings package was absent at that stage, so the new configuration tests had to wait for installation.
+- **Finalization, 2026-12-27.** Updated `README.md` and `knowme.md` with the owner's results, BUG-001 resolution, setup and troubleshooting. Codex reviewed the loader and import using `Get-Content` and `rg`, then checked the documentation with `git diff --check` and `git status`. Codex did not repeat the owner's runtime checks, read the private file or connect to PostgreSQL.
