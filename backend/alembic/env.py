@@ -4,6 +4,7 @@ from alembic import context
 
 from app.db.base import Base
 from app.db.connection import dispose_engine, get_engine
+import app.models  # Register mapped tables for future autogeneration.
 
 target_metadata = Base.metadata
 

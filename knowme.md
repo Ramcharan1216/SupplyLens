@@ -1,6 +1,6 @@
 # SupplyLens team learning and viva guide
 
-**Current milestone.** SupplyLens has an API health endpoint, validated settings, and a PostgreSQL connection check. S1-04 is complete and owner-verified with 25 passing tests and successful database health after recovery. Retail workflows are still planned. All store examples below are fictional.
+**Current milestone.** S1-06A defines four SQLAlchemy models for users, stores, memberships and login sessions. Their metadata and compiled SQL passed offline tests. No migration has been generated or applied. All retail examples below are fictional.
 
 [Pitch](#what-is-supplylens) Â· [Store example](#one-day-at-freshmart) Â· [Design](#how-the-parts-fit-together) Â· [Data](#from-a-spreadsheet-to-a-report) Â· [Purchasing](#how-much-should-we-buy) Â· [KPIs](#reading-the-business-numbers) Â· [Interview](#interview-practice) Â· [Viva](#college-viva-practice) Â· [Demo](#proposed-demonstration)
 
@@ -162,7 +162,7 @@ The planned backend will check passwords using Argon2 hashes. A server-side sess
 7. **Why start with simple forecasts?** The owner can follow the arithmetic and the team can measure a baseline before considering advanced models.
 8. **What if the owner skips expense entry?** Gross profit may be available if costs are known. Estimated operating profit needs adequate expense records.
 9. **Can a recommendation order stock?** No. The owner reviews, changes or declines the suggestion.
-10. **What has actually been completed?** The team has set up Git, a Python environment, a FastAPI health endpoint and validated settings. The owner reports that the tests passed and the settings loaded. The owner reports that the backend's database connectivity check succeeded after the dedicated instance was restarted. Business tables and workflows remain planned.
+10. **What has actually been completed?** The backend has validated settings, API and database health checks, an ORM base, session management and Alembic infrastructure. Four account and store models passed offline checks. Physical tables, login and retail workflows are still pending.
 
 ## Proposed demonstration
 
@@ -281,15 +281,15 @@ A **connection pool** reuses opened connections so each request need not open a 
 
 ## ORM and migration foundation (S1-05)
 
-**Current status.** S1-05 ORM and Alembic infrastructure is implemented and owner-verified. The owner reports that Alembic 1.20.1 installed, all automated tests passed, and `alembic history` and `alembic heads` completed without errors and displayed no revisions. The exact post-installation Pytest count and duration were not supplied. The earlier Codex run, before installation, was 29 passed, one skipped and one warning in 0.91 seconds. No business models, tables or migration revisions exist; online migration execution remains pending S1-06.
+**Current status.** S1-05 ORM and Alembic infrastructure is implemented and owner-verified. The owner reports that Alembic 1.20.1 installed, all automated tests passed, and `alembic history` and `alembic heads` completed without errors and displayed no revisions. The exact post-installation Pytest count and duration were not supplied. The earlier Codex run, before installation, was 29 passed, one skipped and one warning in 0.91 seconds. At the end of S1-05 no business models, tables or revisions existed.
 
-An **ORM** maps a Python class to a relational table so services can work with objects while SQLAlchemy manages SQL and row conversion. SupplyLens has prepared the mapping base but has not declared a mapped business class. `DeclarativeBase` is SQLAlchemy's modern parent class for future models. Its `metadata` is a collection of table definitions and constraints. Empty metadata means this foundation alone cannot create a table. The naming convention gives future keys, checks and indexes predictable names, which helps Alembic compare and change them.
+An **ORM** maps a Python class to a relational table so services can work with objects while SQLAlchemy manages SQL and row conversion. S1-05 established the shared base. S1-06A adds four mapped classes. `DeclarativeBase` is SQLAlchemy's modern parent class for future models. Its `metadata` is a collection of table definitions and constraints. Empty metadata means this foundation alone cannot create a table. The naming convention gives future keys, checks and indexes predictable names, which helps Alembic compare and change them.
 
 A **database session** is a short-lived unit of ORM work. A future request will receive one session from `get_session()`. The shared engine provides connections, while each session manages its own work. On failure, the dependency rolls back and closes the session. On success, a business service must deliberately `commit()` its related writes together. Closing without a commit abandons pending changes. A session should not be shared between unrelated requests.
 
 **Alembic migrations** are reviewed, ordered files that describe schema changes. `alembic.ini` points to the scripts and contains no password. `env.py` links Alembic to `Base.metadata`. A future `revision --autogenerate` can draft a change after real models exist, but the developer must inspect it. `upgrade` applies an approved revision to the database. `downgrade` attempts to reverse one, but it may lose data or be impossible for some changes. The empty `versions/` directory has a `.gitkeep` file and no revision.
 
-**Migration discovery and execution.** `alembic history` lists revision scripts, and `alembic heads` lists the latest revision on each branch. The owner ran both successfully and saw no revisions, which matches the empty `versions/` directory. These inspection commands do not connect to PostgreSQL or apply schema changes. Online migrations use the application's validated settings and a real database connection. Offline `--sql` mode emits PostgreSQL SQL without connecting. The first online execution remains pending S1-06.
+**Migration discovery and execution.** `alembic history` lists revision scripts, and `alembic heads` lists the latest revision on each branch. The owner ran both successfully and saw no revisions, which matches the empty `versions/` directory. These inspection commands do not connect to PostgreSQL or apply schema changes. Online migrations use the application's validated settings and a real database connection. Offline `--sql` mode emits PostgreSQL SQL without connecting. An online migration requires separate approval after the model review.
 
 ### S1-05 interview and viva practice
 
@@ -300,4 +300,32 @@ A **database session** is a short-lived unit of ORM work. A future request will 
 5. **Why name constraints consistently?** Stable names make schema differences and migration operations easier to review and maintain.
 6. **What does Alembic `upgrade` do?** It applies approved revision steps to the target database. A `downgrade` attempts the defined reverse steps and requires care with data.
 7. **Why was Alembic discovery skipped in the first local run?** Alembic was absent then. The owner later installed version 1.20.1, reported all tests passing, and confirmed that `history` and `heads` found no revisions.
-8. **Does an empty Alembic history prove database migration works?** No. It verifies script discovery and the absence of revision files. Online execution against PostgreSQL remains a separate S1-06 check.
+8. **Does an empty Alembic history prove database migration works?** No. It verifies script discovery and the absence of revision files. Online execution against PostgreSQL remains a separate check.
+
+## Users, stores and login sessions (S1-06A)
+
+A SQLAlchemy model describes how a Python object corresponds to a row. `Mapped` describes the Python value and `mapped_column` defines its database column. Importing the model package registers the definitions in `Base.metadata`. An approved migration is still needed to create the tables. See the [schema and constraints](README.md#account-and-store-schema).
+
+**Who can work in which store?** Imagine a person who owns Store A and works as staff at Store B. Their one `User` has two `StoreMembership` records. Each membership carries its own role and active flag. The combination of user and store must be unique. Reactivating a membership can reuse that same record.
+
+- A primary key identifies one row. PostgreSQL will assign a numeric identity by default.
+- A foreign key links a membership to a valid user and store. Restrictive deletion protects these links. Deactivating an account retains the history.
+- One user can have many memberships and many login sessions. One store can have many memberships. The membership rows make the user-to-store relationship many-to-many. `back_populates` keeps both directions of each ORM link consistent.
+- A unique constraint prevents duplicates across rows. A check constraint validates a single row, such as accepting only `owner` or `staff` or requiring expiry after creation.
+
+### Multi-tenancy and store isolation
+
+SupplyLens will let several stores use one application. Each store is a tenant with its own business records. A user can have different permissions in each store because the role belongs to `StoreMembership`. `AuthSession` points to a user. A valid session alone grants no store permissions.
+
+Imagine a staff member at Store B changes a request to refer to an order from Store A. The planned service must check the active user, store, membership and role for the requested action. It must also look up the order within the authorized store. Looking up an order by its ID alone could expose another store's data. The four mappings support these checks. Server-side authorization and store-scoped queries are future work.
+
+### Why the constraints matter
+
+- A column marked `NOT NULL` still accepts an empty string unless another rule rejects it. A name made of a tab and a newline could survive trimming ordinary spaces. The new PostgreSQL check requires a non-whitespace character. The space inside a name like Fresh Mart is fine.
+- Email must already be lowercase with no whitespace at either end. This lets a unique constraint reject duplicate normalized addresses. Full email validation will come later.
+- Allowed values limit the business type, operating mode and membership role. An owner at Store A can be staff at Store B. The unique pair prevents a second membership for that same person at Store A.
+- A session must expire strictly after creation. Deactivating a membership or revoking a session preserves the record. Restricted foreign keys protect existing links from parent deletion.
+
+**What is a login session?** `AuthSession` represents a revocable sign-in. The SQLAlchemy `Session` used for database work has a different purpose. Future login code should issue a high-entropy random token and store only its SHA-256 digest as 64 lowercase hexadecimal characters. The format check alone cannot prove a token was random. Check expiry and revocation for each login session. Passwords use the separate planned Argon2 scheme. Both hashes must stay out of logs and responses.
+
+**What has been checked?** All 49 tests passed with one existing Starlette HTTPX warning. Metadata tests check the mapped columns, keys, relationships, indexes and defaults. Compilation tests check the SQL that SQLAlchemy would send. A separate test verifies that Alembic sees exactly the four mappings using a mocked context. None of these sends a row to PostgreSQL. Testing actual rejection of invalid rows requires a later approved database task. See the [S1-06A record](README.md#s1-06a).

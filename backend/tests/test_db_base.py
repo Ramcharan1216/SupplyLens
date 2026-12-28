@@ -1,5 +1,7 @@
 """ORM metadata checks that never touch an application database."""
 
+from runpy import run_path
+
 from sqlalchemy import (
     BigInteger,
     CheckConstraint,
@@ -12,10 +14,13 @@ from sqlalchemy import (
     UniqueConstraint,
 )
 
-from app.db.base import Base, NAMING_CONVENTION
+from app.db import base
+from app.db.base import NAMING_CONVENTION
 
 
 def test_base_has_no_business_tables_and_uses_naming_convention() -> None:
+    # Collection may already have imported app.models. Test the base in isolation.
+    Base = run_path(base.__file__)["Base"]
     assert Base.metadata.tables == {}
     assert Base.metadata.naming_convention == NAMING_CONVENTION
 
