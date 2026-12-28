@@ -4,7 +4,7 @@
 
 SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
 
-**Sprint 1 is in progress. S1-01 through S1-04 are complete.** The owner reports successful dependency installation, automated tests, API startup, and application and database health checks after restarting the dedicated PostgreSQL instance. These runtime results have not been independently repeated in this documentation task.
+**Sprint 1 is in progress. S1-01 through S1-04 are complete.** The owner verified the S1-04 tests and application and database health checks. The implementation commit `daa1fdc` is the local HEAD; the owner reports a successful push. The recurring PostgreSQL shutdown cause remains undetermined.
 
 [Scope](#scope) Â· [Architecture](#architecture) Â· [Workflows](#workflows) Â· [Database](#logical-database) Â· [Data](#data-strategy) Â· [Intelligence](#intelligence-and-analytics) Â· [Environment](#development-environment) Â· [Roadmap](#roadmap) Â· [Activity log](#development-activity-log)
 
@@ -337,14 +337,14 @@ This four-person final-year project has approximately one month, 1–2 hours per
 | Sprint | Focus | Status |
 |---|---|---|
 | 0 | Documentation, ignore rules and local Git | Complete |
-| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database connectivity is implemented and owner-reported runtime checks passed. Business features remain planned. |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database connectivity is implemented and verified by the owner, including recovery from HTTP 503 to HTTP 200 after restarting PostgreSQL. Business features remain planned. |
 | 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
 | 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
 | 4 | Integrated checks, fictional demo and presentation | Planned |
 
 **Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
 
-**Current limitations.** The owner reports that the API health route, settings validation, and database health route succeeded. The S1-04 checks have not been independently repeated during documentation finalization. The Starlette HTTPX deprecation warning remains open. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+**Current limitations.** The owner reports that the API health route, settings validation, and database health route succeeded. S1-04 runtime checks have not been independently repeated during documentation finalization. The Starlette HTTPX deprecation warning remains, and the cause of recurring PostgreSQL shutdowns has not been established. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
 
 ### Technical decision log
 
@@ -558,16 +558,25 @@ $dataDir = Join-Path $env:LOCALAPPDATA 'SupplyLens\PostgreSQL17\data'
 
 From `backend/`, run `& $venvPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. A request to `http://127.0.0.1:8000/api/health/db` then exercises the configured application role without printing credentials. The existing API health route is at `http://127.0.0.1:8000/api/health`. Stop Uvicorn with Ctrl+C. The private `.env` remains outside OneDrive and Git.
 
-**Automated tests.** The new test module checks URL fields and a special-character dummy password, lazy engine reuse and disposal, `SELECT 1` with connection release, HTTP 200 and 503 responses, sanitized configuration and SQLAlchemy failures, API health independence, and lifespan shutdown. It patches settings and database operations so tests cannot reach the real instance. The owner subsequently reported that automated tests passed. The exact Pytest summary is pending transcription from the owner's output.
+**Automated tests.** The new test module checks URL fields and a special-character dummy password, lazy engine reuse and disposal, `SELECT 1` with connection release, HTTP 200 and 503 responses, sanitized configuration and SQLAlchemy failures, API health independence, and lifespan shutdown. It patches settings and database operations so tests cannot reach the real instance. The owner subsequently reported that automated tests passed. The owner reported `25 passed, 1 warning in 1.60 seconds`; the warning is the existing Starlette HTTPX deprecation warning.
 
-**Initial implementation verification.** Before editing, Git showed a clean `main` at `e57a8f0`. Codex parsed the new Python files successfully and observed that SQLAlchemy, Psycopg and its binary distribution were absent from the existing virtual environment. Source review and `git diff --check` were performed. Runtime imports, dependency resolution, the mock tests and actual connectivity remain unverified. The previously owner-reported S1-03 result of 16 passed and one warning is historical evidence and does not include S1-04 tests. The Starlette HTTPX deprecation warning remains unresolved. There are no ORM models, migrations, business tables or authentication in this task.
+**Initial implementation verification.** Before editing, Git showed a clean `main` at `e57a8f0`. Codex parsed the new Python files successfully and observed that SQLAlchemy, Psycopg and its binary distribution were absent from the existing virtual environment. Source review and `git diff --check` were performed. Runtime imports, dependency resolution, the mock tests and actual connectivity were unverified at that initial stage. The previously owner-reported S1-03 result of 16 passed and one warning is historical evidence and does not include S1-04 tests. The Starlette HTTPX deprecation warning remains unresolved. There are no ORM models, migrations, business tables or authentication in this task.
 
 #### S1-04 finalization
 
-**Status, 2026-12-28.** S1-04 is complete based on the owner's reported runtime checks. SQLAlchemy and Psycopg were installed, the dependency compatibility check passed, and the automated tests passed. The dedicated PostgreSQL instance was initially stopped. The owner restarted it on port 55432, started FastAPI, and verified both `GET /api/health` and `GET /api/health/db`. The exact Pytest summary and observed HTTP status and JSON bodies have not yet been supplied in this task, so they are not asserted here. Codex did not repeat these runtime checks or connect to PostgreSQL.
+**Status, 2026-12-28.** S1-04 is complete and verified by the project owner. The local HEAD is `daa1fdc` (`feat(backend): establish PostgreSQL connectivity`), verified with `git log -1`; the owner reports that this implementation commit was pushed successfully. The owner installed SQLAlchemy and Psycopg, and the dependency compatibility check passed. Codex did not repeat the runtime checks or access PostgreSQL during this documentation update.
 
-**Startup and troubleshooting.** Use the dedicated `%LOCALAPPDATA%\SupplyLens\PostgreSQL17\data` directory and the PostgreSQL 17 `pg_ctl.exe` commands above. Run `status` first, then `start` with host `127.0.0.1` and port `55432` only if the instance is stopped. A stopped instance is one possible cause of database health returning HTTP 503 while `/api/health` still responds. After startup, check the dedicated instance with `& (Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\pg_isready.exe') -h 127.0.0.1 -p 55432`, then retry the database route. If it remains unavailable, review the selected configuration file path, non-secret host and port values, server status, and application logs without printing credentials. Leave existing services on ports 5432 and 5433 untouched.
+| Owner-verified check | Actual result |
+|---|---|
+| Pytest | `25 passed, 1 warning in 1.60 seconds` |
+| Warning | Existing Starlette HTTPX deprecation warning remains |
+| PostgreSQL readiness | `127.0.0.1:55432` accepting connections |
+| Direct `psql` authentication | Successful for database `supplylens_dev` as application user `supplylens_app` |
+| `GET /api/health` | HTTP 200 |
+| `GET /api/health/db` after recovery | HTTP 200, database connected |
 
-**Files and scope of this finalization.** README.md and knowme.md record the owner-reported results and the stopped-instance lesson. No application functionality, requirements, schema, migrations, credentials, Git commit, or push were changed. The Starlette HTTPX warning was previously reported and its current status was not rechecked.
+**Observed troubleshooting sequence.** PostgreSQL was temporarily unavailable and FastAPI correctly returned HTTP 503 from the database health endpoint. The owner restarted the dedicated PostgreSQL instance, verified direct database authentication, then observed HTTP 200 with the database connected from `GET /api/health/db`. The cause of recurring PostgreSQL shutdowns has not been independently established. Do not treat the successful restart as a diagnosis of why the instance stopped.
 
-**Documentation verification.** Codex read AGENTS.md, the relevant README sections, knowme.md, and the database connection and route source. `rg` checked for stale status statements. `git diff --check` passed and `git status --short --branch` showed the existing S1-04 source and dependency changes alongside the two documentation edits. No runtime test was run during this finalization. The remaining documentation gap is the owner's exact Pytest summary and observed HTTP transcript.
+**Startup and troubleshooting.** Use only the dedicated `%LOCALAPPDATA%\SupplyLens\PostgreSQL17\data` directory and PostgreSQL 17 `pg_ctl.exe` commands above. Check `status`, then start the instance on `127.0.0.1:55432` if it is stopped. Check readiness with `& (Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\pg_isready.exe') -h 127.0.0.1 -p 55432`, then retry the database route. If it remains unavailable, review the selected configuration path, non-secret host and port values, and server status without printing credentials. Leave existing services on ports 5432 and 5433 untouched.
+
+**Documentation update and verification.** This update changes only README.md and knowme.md. Codex read AGENTS.md and the existing README and learning guide, inspected Git status and the local HEAD, reviewed the documentation, and ran `git diff --check`. No application code, requirements, credentials, schema, migrations, commit, or push were changed. The owner's Pytest and HTTP results are reported as supplied and were not independently repeated.

@@ -1,6 +1,6 @@
 # SupplyLens team learning and viva guide
 
-**Current milestone.** SupplyLens has an API health endpoint, validated settings, and a PostgreSQL connection check. The owner reports that S1-04 dependencies, tests, server startup, and both health routes were verified after restarting the dedicated instance. Retail workflows are still planned. All store examples below are fictional.
+**Current milestone.** SupplyLens has an API health endpoint, validated settings, and a PostgreSQL connection check. S1-04 is complete and owner-verified with 25 passing tests and successful database health after recovery. Retail workflows are still planned. All store examples below are fictional.
 
 [Pitch](#what-is-supplylens) Â· [Store example](#one-day-at-freshmart) Â· [Design](#how-the-parts-fit-together) Â· [Data](#from-a-spreadsheet-to-a-report) Â· [Purchasing](#how-much-should-we-buy) Â· [KPIs](#reading-the-business-numbers) Â· [Interview](#interview-practice) Â· [Viva](#college-viva-practice) Â· [Demo](#proposed-demonstration)
 
@@ -241,7 +241,7 @@ A valid port can point to a stopped server. A non-empty password can still be in
 
 ## First PostgreSQL connection (S1-04)
 
-**Implementation and verification status.** The connection module and database health route are written. The owner reports successful SQLAlchemy and Psycopg installation, a passing dependency compatibility check, passing automated tests, FastAPI startup, and successful checks of both health routes after restarting the dedicated PostgreSQL instance on port 55432. These are owner-reported results. The exact Pytest summary and observed HTTP responses are pending transcription. Codex did not connect to the instance during this documentation task.
+**Implementation and verification status.** S1-04 is complete and verified by the owner. SQLAlchemy and Psycopg were installed, and the dependency compatibility check passed. Pytest reported `25 passed, 1 warning in 1.60 seconds`. The existing Starlette HTTPX deprecation warning remains. The owner observed `GET /api/health` return HTTP 200 and `GET /api/health/db` return HTTP 200 with the database connected after restarting PostgreSQL. Codex did not repeat these runtime checks or connect to the instance during documentation finalization.
 
 ### Which tool does what?
 
@@ -262,7 +262,7 @@ A **database URL** holds the host, port, database, user and password. SupplyLens
 
 A **connection pool** reuses opened connections so each request need not open a fresh network session. The configured pool holds five regular connections and permits two temporary overflow connections. The pool wait and initial connect timeouts are both five seconds. SQL statements are not echoed, and bound parameter values are hidden from formatted SQLAlchemy errors.
 
-**The stopped-instance lesson.** The owner found the dedicated PostgreSQL instance stopped before the final check and restarted it on port 55432. A running FastAPI server alone cannot establish database availability. Check the dedicated instance status, start it if needed, then retry the database route. A 503 is a useful signal to investigate, not proof of one particular cause.
+**The stopped-instance lesson.** PostgreSQL became temporarily unavailable, and the database health endpoint returned HTTP 503. The owner restarted the dedicated instance, confirmed that `127.0.0.1:55432` accepted connections, and authenticated directly with `psql` to `supplylens_dev` as `supplylens_app`. The database health endpoint then returned HTTP 200 and reported a connected database. A running FastAPI server alone cannot establish database availability. The cause of recurring PostgreSQL shutdowns has not been independently established.
 
 **API health and database health answer different questions.** `GET /api/health` proves the FastAPI process can respond. It works even when PostgreSQL is stopped or settings are missing. `GET /api/health/db` tries the configured database and reports whether this probe succeeds. A 503 means that dependency is unavailable to the route. It does not tell the browser whether the cause was a missing setting, a stopped server or rejected credentials.
 
@@ -276,5 +276,5 @@ A **connection pool** reuses opened connections so each request need not open a 
 6. **What does HTTP 503 mean here?** The database health dependency is unavailable. The response deliberately omits internal details.
 7. **Does a passing API health test prove PostgreSQL works?** No. That route never loads database settings or opens a connection.
 8. **How are connections returned?** The probe uses a `with` block, and shutdown disposes the shared engine.
-9. **What did the owner verify?** The owner reported dependency installation, a passing compatibility check and tests, FastAPI startup, and both health routes after restarting the dedicated instance. The exact test summary and HTTP transcript have not been supplied in this task.
-10. **What does a stopped PostgreSQL instance teach us?** Check the server state and the database route separately. The API route can still respond while a database dependency is unavailable.
+9. **What did the owner verify?** Dependency installation and compatibility, Pytest (`25 passed, 1 warning in 1.60 seconds`), direct database authentication, API health HTTP 200, and database health changing from HTTP 503 during unavailability to HTTP 200 after recovery. The warning remains the existing Starlette HTTPX deprecation warning.
+10. **What does a stopped PostgreSQL instance teach us?** Check the server state and the database route separately. The API route can still respond while a database dependency is unavailable. A restart can restore service without identifying why the instance stopped.
