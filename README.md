@@ -4,7 +4,7 @@
 
 SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
 
-**Sprint 1 is in progress. S1-01 through S1-04 are complete.** The owner verified the S1-04 tests and application and database health checks. The implementation commit `daa1fdc` is the local HEAD; the owner reports a successful push. The recurring PostgreSQL shutdown cause remains undetermined.
+**Sprint 1 is in progress. S1-01 through S1-05 are complete.** The owner reports successful Alembic installation, passing automated tests, and empty migration history and heads. The ORM and migration infrastructure is verified by the owner. Online migration execution remains pending S1-06; no business tables or revision files exist.
 
 [Scope](#scope) Â· [Architecture](#architecture) Â· [Workflows](#workflows) Â· [Database](#logical-database) Â· [Data](#data-strategy) Â· [Intelligence](#intelligence-and-analytics) Â· [Environment](#development-environment) Â· [Roadmap](#roadmap) Â· [Activity log](#development-activity-log)
 
@@ -291,7 +291,7 @@ Use the version 17 tools explicitly when a database task is authorized. Keep pas
 
 ## Planned repository structure
 
-Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, S1-02 added `backend/app/` and `backend/tests/`, S1-03 added `backend/app/core/` for validated settings, and S1-04 added `backend/app/db/` for connection management.
+Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, S1-02 added `backend/app/` and `backend/tests/`, S1-03 added `backend/app/core/` for validated settings, S1-04 added `backend/app/db/` for connection management, and S1-05 added the Alembic scaffold and an empty trackable `versions/` directory.
 
 | Directory | Responsibility |
 |---|---|
@@ -326,7 +326,7 @@ Start with an owner-approved task and its acceptance criteria. Read the rulebook
 
 ### Testing and deployment
 
-Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The existing Pytest suite covers configuration and API health. The owner reports that the S1-04 automated tests passed after dependency installation. See the [S1-04 finalization record](#s1-04-finalization) for the evidence available. Business workflow tests remain planned.
+Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The current Pytest suite covers configuration, API health, database connectivity code, ORM metadata and session lifecycle. The owner reports that all automated tests passed after Alembic installation. The exact final count and duration were not supplied. See the [S1-05 finalization](#s1-05-finalization) for the verification record. Business workflow tests remain planned.
 
 Demonstrate locally first. Render for application hosting and Neon for PostgreSQL are proposed demo options. Recheck free-tier eligibility, quotas, suspension, storage, retention and privacy before any deployment. Use labeled synthetic data for the demo. No paid services are authorized.
 
@@ -337,14 +337,14 @@ This four-person final-year project has approximately one month, 1–2 hours per
 | Sprint | Focus | Status |
 |---|---|---|
 | 0 | Documentation, ignore rules and local Git | Complete |
-| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database connectivity is implemented and verified by the owner, including recovery from HTTP 503 to HTTP 200 after restarting PostgreSQL. Business features remain planned. |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database connectivity is owner-verified. S1-05 ORM, session and migration scaffolding is implemented and owner-verified. The first online migration remains pending S1-06. Business features remain planned. |
 | 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
 | 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
 | 4 | Integrated checks, fictional demo and presentation | Planned |
 
 **Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
 
-**Current limitations.** The owner reports that the API health route, settings validation, and database health route succeeded. S1-04 runtime checks have not been independently repeated during documentation finalization. The Starlette HTTPX deprecation warning remains, and the cause of recurring PostgreSQL shutdowns has not been established. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+**Current limitations.** The owner reports that the API health route, settings validation, and database health route succeeded. S1-04 runtime checks have not been independently repeated during documentation finalization. The Starlette HTTPX deprecation warning remains, and the cause of recurring PostgreSQL shutdowns has not been established. Alembic 1.20.1 is owner-reported as installed, while online migration execution is untested. No business application, physical schema, migration revision, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
 
 ### Technical decision log
 
@@ -580,3 +580,53 @@ From `backend/`, run `& $venvPython -m uvicorn app.main:app --host 127.0.0.1 --p
 **Startup and troubleshooting.** Use only the dedicated `%LOCALAPPDATA%\SupplyLens\PostgreSQL17\data` directory and PostgreSQL 17 `pg_ctl.exe` commands above. Check `status`, then start the instance on `127.0.0.1:55432` if it is stopped. Check readiness with `& (Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\pg_isready.exe') -h 127.0.0.1 -p 55432`, then retry the database route. If it remains unavailable, review the selected configuration path, non-secret host and port values, and server status without printing credentials. Leave existing services on ports 5432 and 5433 untouched.
 
 **Documentation update and verification.** This update changes only README.md and knowme.md. Codex read AGENTS.md and the existing README and learning guide, inspected Git status and the local HEAD, reviewed the documentation, and ran `git diff --check`. No application code, requirements, credentials, schema, migrations, commit, or push were changed. The owner's Pytest and HTTP results are reported as supplied and were not independently repeated.
+
+### S1-05
+
+**Task and date.** S1-05, 2026-12-28. **Objective and implementation status.** Establish shared ORM metadata, a synchronous session dependency and migration infrastructure. S1-05 code and tests are written. The local branch was clean `main` at `ac497da` before work. No business models, database tables, migration revisions or database operations were created or run.
+
+**Files.** Added `backend/app/db/base.py`, `backend/app/db/session.py`, `backend/alembic.ini`, `backend/alembic/env.py`, `backend/alembic/script.py.mako`, `backend/alembic/versions/.gitkeep`, and focused tests in `backend/tests/test_db_base.py`, `test_db_session.py`, and `test_alembic_scaffold.py`. Added only `alembic==1.20.1` to `backend/requirements.txt`. Updated README.md and knowme.md. Existing pins and application routes remain unchanged.
+
+**Dependency decision.** [Alembic 1.20.1 release metadata](https://pypi.org/pypi/alembic/1.20.1/json) lists Python 3.12 support, `Requires-Python >=3.10`, `SQLAlchemy>=2.0`, and a platform-independent Python wheel. This fits the owner's Python 3.12 and installed SQLAlchemy 2.1.10. At initial implementation this was metadata compatibility evidence, before installation. The owner subsequently reported that Alembic 1.20.1 installed successfully. The exact dependency resolver output was not supplied.
+
+**ORM and sessions.** `Base` extends SQLAlchemy `DeclarativeBase` with shared `MetaData` and deterministic `pk_`, `fk_`, `uq_`, `ck_`, and `ix_` naming. Future check constraints must supply a descriptive name for the `ck_` convention. There are no mapped tables. `get_session()` creates a synchronous `Session` only when a future request dependency is consumed, using the existing lazy engine. It yields one session, rolls back on a propagated failure, and closes in all cases. Closing an uncommitted session releases resources and abandons pending work. It never commits automatically; business services must explicitly commit successful transaction units. No route uses this dependency yet.
+
+**Alembic configuration.** `alembic.ini` locates the scaffold and contains no database URL. `env.py` points to `Base.metadata`. Online migration execution calls the existing `get_engine()`, which loads the validated private settings only when needed, and closes the connection and disposes the engine afterward. Offline `--sql` mode uses the PostgreSQL dialect without reading settings or connecting to a server. It renders SQL to output and cannot inspect live schema state. The [Alembic offline guide](https://alembic.sqlalchemy.org/en/latest/offline.html) explains the `--sql` behavior. Future models must be imported into the migration environment before autogeneration can see their tables. `versions/.gitkeep` keeps the empty revision directory in Git; it is not a migration.
+
+**Owner verification workflow.** The owner reports that installation, automated tests, and the Alembic `history` and `heads` checks completed. The commands below document the intended local workflow; neither Alembic inspection command applies schema changes.
+
+```powershell
+$venvPython = Join-Path $env:LOCALAPPDATA 'SupplyLens\venv\Scripts\python.exe'
+& $venvPython -m pip install -r backend\requirements-dev.txt
+& $venvPython -m pip check
+Set-Location backend
+& $venvPython -m pytest -q
+& $venvPython -m alembic -c alembic.ini history
+& $venvPython -m alembic -c alembic.ini heads
+```
+
+After a later approved model task, review the mapped tables and migration candidate before using `revision --autogenerate`. A revision is a versioned source file. `upgrade head` applies approved revisions to a database, while `downgrade -1` reverses one revision if its downgrade is valid and data effects are understood. These commands are **future steps**, not S1-05 actions. Online upgrade and downgrade require a running database and valid private settings. Offline `upgrade head --sql` renders SQL without connecting, but no revisions exist yet. Never accept an autogenerated migration without reviewing its DDL, data impact and store isolation.
+
+**Initial Codex verification before owner installation.** Codex inspected the settings and connection modules and checked Alembic release metadata and the existing environment without reading private configuration. Alembic was absent. A first full Pytest attempt failed because the sandbox could not enumerate Pytest's default temporary directory, and the local `alembic/` namespace directory fooled the initial package skip guard. The skip guard was corrected to check `alembic.config`. UTF-8 byte order marks written by PowerShell were removed from the new files. The final rerun used a fresh isolated temporary path and reported **29 passed, 1 skipped, 1 warning in 0.91s**. The skipped test is Alembic revision discovery pending installation. The warning is the existing Starlette HTTPX deprecation warning. No real database connection, migration command, or schema change was run. Codex parsed the six new Python files, parsed the Alembic INI, confirmed `versions/.gitkeep` is trackable, and ran `git diff --check`. No new source, test or documentation file contains a database credential.
+
+**Commands used by Codex.** `Get-Content` and `rg` inspected existing code and documentation; `git status` checked the workspace; `pip show` checked installed packages; `python -m pytest -p no:cacheprovider --basetemp <fresh temporary path> -q` ran the suite; Python AST and INI parsing checked the new files; `git diff --check` checked tracked changes; and `git ls-files --others --exclude-standard` confirmed the versions marker is trackable. No migration command was run.
+
+**Remaining limitations after initial implementation.** ORM, session and Alembic scaffold code was complete. Alembic runtime discovery was pending installation at that stage. The owner's later verification is recorded below. No first migration, business tables, authentication or live session use exists.
+
+#### S1-05 finalization
+
+**Date, status and objective.** 2026-12-28. Mark S1-05 ORM and Alembic infrastructure verification complete using the owner's installation and command results. This is a documentation update only.
+
+| Owner-reported check | Result |
+|---|---|
+| Alembic installation | Version 1.20.1 installed successfully |
+| Automated tests after installation | All passed; exact Pytest count, warnings and duration were not supplied for this run |
+| `alembic history` | Completed without error and showed no revisions |
+| `alembic heads` | Completed without error and showed no revision heads |
+| Migration execution | No revision generated or applied |
+
+**What this verifies.** Alembic is available in the owner's environment and can discover the configured script directory and its intentionally empty revision graph. `history` and `heads` inspect migration scripts; they do not test a live PostgreSQL migration. The earlier local result of 29 passed, one skipped and one warning in 0.91 seconds was recorded before Alembic installation and is not the owner's post-installation test summary. Codex did not rerun the tests or Alembic commands during this finalization.
+
+**Next recommended task.** S1-06 should define its first approved model and migration scope, review the generated revision, then verify online migration execution only when explicitly authorized. S1-05 created no business tables or migration revision, and online upgrade or downgrade remains unverified.
+
+**Files, commands, concepts and limits.** Updated only README.md and knowme.md. Codex read AGENTS.md and the existing documentation, inspected Git status, checked for stale S1-05 status text with `rg`, and ran `git diff --check`. Concepts recorded are migration script discovery, empty heads, and the distinction between migration infrastructure verification and online schema execution. No credentials, application code, dependencies, database schema, commit or push were changed.

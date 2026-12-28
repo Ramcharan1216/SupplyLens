@@ -278,3 +278,26 @@ A **connection pool** reuses opened connections so each request need not open a 
 8. **How are connections returned?** The probe uses a `with` block, and shutdown disposes the shared engine.
 9. **What did the owner verify?** Dependency installation and compatibility, Pytest (`25 passed, 1 warning in 1.60 seconds`), direct database authentication, API health HTTP 200, and database health changing from HTTP 503 during unavailability to HTTP 200 after recovery. The warning remains the existing Starlette HTTPX deprecation warning.
 10. **What does a stopped PostgreSQL instance teach us?** Check the server state and the database route separately. The API route can still respond while a database dependency is unavailable. A restart can restore service without identifying why the instance stopped.
+
+## ORM and migration foundation (S1-05)
+
+**Current status.** S1-05 ORM and Alembic infrastructure is implemented and owner-verified. The owner reports that Alembic 1.20.1 installed, all automated tests passed, and `alembic history` and `alembic heads` completed without errors and displayed no revisions. The exact post-installation Pytest count and duration were not supplied. The earlier Codex run, before installation, was 29 passed, one skipped and one warning in 0.91 seconds. No business models, tables or migration revisions exist; online migration execution remains pending S1-06.
+
+An **ORM** maps a Python class to a relational table so services can work with objects while SQLAlchemy manages SQL and row conversion. SupplyLens has prepared the mapping base but has not declared a mapped business class. `DeclarativeBase` is SQLAlchemy's modern parent class for future models. Its `metadata` is a collection of table definitions and constraints. Empty metadata means this foundation alone cannot create a table. The naming convention gives future keys, checks and indexes predictable names, which helps Alembic compare and change them.
+
+A **database session** is a short-lived unit of ORM work. A future request will receive one session from `get_session()`. The shared engine provides connections, while each session manages its own work. On failure, the dependency rolls back and closes the session. On success, a business service must deliberately `commit()` its related writes together. Closing without a commit abandons pending changes. A session should not be shared between unrelated requests.
+
+**Alembic migrations** are reviewed, ordered files that describe schema changes. `alembic.ini` points to the scripts and contains no password. `env.py` links Alembic to `Base.metadata`. A future `revision --autogenerate` can draft a change after real models exist, but the developer must inspect it. `upgrade` applies an approved revision to the database. `downgrade` attempts to reverse one, but it may lose data or be impossible for some changes. The empty `versions/` directory has a `.gitkeep` file and no revision.
+
+**Migration discovery and execution.** `alembic history` lists revision scripts, and `alembic heads` lists the latest revision on each branch. The owner ran both successfully and saw no revisions, which matches the empty `versions/` directory. These inspection commands do not connect to PostgreSQL or apply schema changes. Online migrations use the application's validated settings and a real database connection. Offline `--sql` mode emits PostgreSQL SQL without connecting. The first online execution remains pending S1-06.
+
+### S1-05 interview and viva practice
+
+1. **What is the difference between an engine and a session?** The engine owns the database connection pool. A session groups one unit of ORM work and borrows connections as needed.
+2. **Why use `DeclarativeBase`?** It gives future mapped classes one metadata collection and naming convention. No business table is defined by the base alone.
+3. **Who commits a sale and its stock movement?** The business service must commit both related writes together. The session dependency closes or rolls back but does not choose when work is complete.
+4. **When does rollback happen?** On a propagated failure, `get_session()` calls rollback before closing. Closing a successful but uncommitted session also abandons pending work.
+5. **Why name constraints consistently?** Stable names make schema differences and migration operations easier to review and maintain.
+6. **What does Alembic `upgrade` do?** It applies approved revision steps to the target database. A `downgrade` attempts the defined reverse steps and requires care with data.
+7. **Why was Alembic discovery skipped in the first local run?** Alembic was absent then. The owner later installed version 1.20.1, reported all tests passing, and confirmed that `history` and `heads` found no revisions.
+8. **Does an empty Alembic history prove database migration works?** No. It verifies script discovery and the absence of revision files. Online execution against PostgreSQL remains a separate S1-06 check.
