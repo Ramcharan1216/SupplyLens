@@ -1,6 +1,6 @@
 # SupplyLens team learning and viva guide
 
-**Current milestone.** SupplyLens has a FastAPI health endpoint and a validated settings loader. The owner reports successful checks through [S1-03](#secure-environment-configuration). Python connectivity to PostgreSQL and the retail workflows are still planned. All store examples below are fictional.
+**Current milestone.** SupplyLens has an API health endpoint, validated settings, and a PostgreSQL connection check. The owner reports that S1-04 dependencies, tests, server startup, and both health routes were verified after restarting the dedicated instance. Retail workflows are still planned. All store examples below are fictional.
 
 [Pitch](#what-is-supplylens) Â· [Store example](#one-day-at-freshmart) Â· [Design](#how-the-parts-fit-together) Â· [Data](#from-a-spreadsheet-to-a-report) Â· [Purchasing](#how-much-should-we-buy) Â· [KPIs](#reading-the-business-numbers) Â· [Interview](#interview-practice) Â· [Viva](#college-viva-practice) Â· [Demo](#proposed-demonstration)
 
@@ -162,7 +162,7 @@ The planned backend will check passwords using Argon2 hashes. A server-side sess
 7. **Why start with simple forecasts?** The owner can follow the arithmetic and the team can measure a baseline before considering advanced models.
 8. **What if the owner skips expense entry?** Gross profit may be available if costs are known. Estimated operating profit needs adequate expense records.
 9. **Can a recommendation order stock?** No. The owner reviews, changes or declines the suggestion.
-10. **What has actually been completed?** The team has set up Git, a Python environment, a FastAPI health endpoint and validated settings. The owner reports that the tests passed and the settings loaded. The Python backend still needs database integration.
+10. **What has actually been completed?** The team has set up Git, a Python environment, a FastAPI health endpoint and validated settings. The owner reports that the tests passed and the settings loaded. The owner reports that the backend's database connectivity check succeeded after the dedicated instance was restarted. Business tables and workflows remain planned.
 
 ## Proposed demonstration
 
@@ -175,7 +175,7 @@ After implementation, introduce FreshMart as fictional. Four teammates can rehea
 
 ## Limits and future scope
 
-This demonstration has yet to run. The owner previously checked access to the dedicated PostgreSQL instance separately. The Python backend currently validates configuration only. Forecast quality and an online demo remain unverified. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
+This demonstration has yet to run. The owner previously checked access to the dedicated PostgreSQL instance separately. The owner reports that the Python backend connection probe succeeded after the dedicated instance was restarted. Forecast quality and an online demo remain unverified. The one-month schedule may require prioritizing one complete workflow. OneDrive can cause file conflicts.
 
 Possible later work includes full POS billing, direct billing APIs, invoice OCR, voice entry, advanced barcode workflows, regional languages, scikit-learn after baseline evaluation, home delivery and pipeline orchestration. Update this guide with real evidence as the [project record](README.md#development-activity-log) changes.
 
@@ -237,4 +237,44 @@ A valid port can point to a stopped server. A non-empty password can still be in
 | Configuration tests | Temporary files and dummy credentials exercise the validation rules without using the owner's private file. |
 | `load_settings()` | The effective values satisfy the application's rules. This step opens no database connection. |
 | `GET /api/health` | The API can respond to a request independently of the database. |
-| Future Python database connection | The backend will need to reach PostgreSQL, authenticate and check the required access. This integration is still unimplemented. |
+| New `GET /api/health/db` | The S1-04 code attempts a connection and runs `SELECT 1`. The owner reports that this route was verified after restarting the dedicated PostgreSQL instance. Codex has not repeated the check. |
+
+## First PostgreSQL connection (S1-04)
+
+**Implementation and verification status.** The connection module and database health route are written. The owner reports successful SQLAlchemy and Psycopg installation, a passing dependency compatibility check, passing automated tests, FastAPI startup, and successful checks of both health routes after restarting the dedicated PostgreSQL instance on port 55432. These are owner-reported results. The exact Pytest summary and observed HTTP responses are pending transcription. Codex did not connect to the instance during this documentation task.
+
+### Which tool does what?
+
+**SQLAlchemy** gives the backend an engine and a connection pool. The engine is the application's shared entry point to the database driver. This task uses SQLAlchemy Core to run a small SQL statement. ORM models, table mappings and migrations are later work.
+
+**Psycopg 3** is the PostgreSQL driver used by SQLAlchemy. The `psycopg[binary]` requirement installs a suitable binary package for local development. The driver name `postgresql+psycopg` tells SQLAlchemy which database and driver to use.
+
+A **database URL** holds the host, port, database, user and password. SupplyLens creates it from validated settings with `URL.create()`. This handles special characters in a password without hand-building a string. Treat the URL object as sensitive. Printing even a masked URL is unnecessary for normal operation.
+
+### What happens on a database health request?
+
+1. A client calls `GET /api/health/db`. FastAPI invokes the database probe.
+2. The first probe calls `load_settings()`, builds the URL and creates a SQLAlchemy engine. Later probes reuse that engine.
+3. The pool lends a connection. `pool_pre_ping` helps detect a stale reused connection.
+4. The probe runs `SELECT 1`, a read-only SQL expression that does not require an application table. A successful result confirms basic reachability and query execution using the configured role at that moment.
+5. The `with` block releases the connection back to the pool. At application shutdown, the engine disposes its pooled connections.
+6. FastAPI returns HTTP 200 and `{"status":"ok","database":"connected"}` when the probe succeeds. An expected configuration or connection failure produces HTTP 503 and `{"status":"unavailable","database":"disconnected"}`. Raw exceptions and credentials do not appear in the response.
+
+A **connection pool** reuses opened connections so each request need not open a fresh network session. The configured pool holds five regular connections and permits two temporary overflow connections. The pool wait and initial connect timeouts are both five seconds. SQL statements are not echoed, and bound parameter values are hidden from formatted SQLAlchemy errors.
+
+**The stopped-instance lesson.** The owner found the dedicated PostgreSQL instance stopped before the final check and restarted it on port 55432. A running FastAPI server alone cannot establish database availability. Check the dedicated instance status, start it if needed, then retry the database route. A 503 is a useful signal to investigate, not proof of one particular cause.
+
+**API health and database health answer different questions.** `GET /api/health` proves the FastAPI process can respond. It works even when PostgreSQL is stopped or settings are missing. `GET /api/health/db` tries the configured database and reports whether this probe succeeds. A 503 means that dependency is unavailable to the route. It does not tell the browser whether the cause was a missing setting, a stopped server or rejected credentials.
+
+### Interview and viva practice
+
+1. **Why use `URL.create()`?** It keeps connection components separate and handles reserved characters in the password correctly.
+2. **When does the engine connect?** Constructing the engine sets up the pool. The first `connect()` opens a database connection.
+3. **Why reuse an engine?** It maintains one pool per application process and avoids building a new pool for every request.
+4. **Why use `pool_pre_ping`?** It checks a reused connection and reduces failures caused by stale pooled connections.
+5. **Why `SELECT 1`?** It checks that a simple read-only query can execute without requiring business tables.
+6. **What does HTTP 503 mean here?** The database health dependency is unavailable. The response deliberately omits internal details.
+7. **Does a passing API health test prove PostgreSQL works?** No. That route never loads database settings or opens a connection.
+8. **How are connections returned?** The probe uses a `with` block, and shutdown disposes the shared engine.
+9. **What did the owner verify?** The owner reported dependency installation, a passing compatibility check and tests, FastAPI startup, and both health routes after restarting the dedicated instance. The exact test summary and HTTP transcript have not been supplied in this task.
+10. **What does a stopped PostgreSQL instance teach us?** Check the server state and the database route separately. The API route can still respond while a database dependency is unavailable.

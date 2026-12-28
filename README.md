@@ -4,7 +4,7 @@
 
 SupplyLens is a final-year college project with the potential to become a retail product. Its central question is *What should I buy this week, given what I can sell, what is on the way and what I can afford?* The store owner makes the final decision.
 
-**Sprint 1 is in progress. S1-01 through S1-03 are complete.** The owner reports that the health endpoint works and `load_settings()` validated the local configuration. Python connectivity to PostgreSQL is still unimplemented. See [S1-03 setup and results](#secure-environment-configuration).
+**Sprint 1 is in progress. S1-01 through S1-04 are complete.** The owner reports successful dependency installation, automated tests, API startup, and application and database health checks after restarting the dedicated PostgreSQL instance. These runtime results have not been independently repeated in this documentation task.
 
 [Scope](#scope) Â· [Architecture](#architecture) Â· [Workflows](#workflows) Â· [Database](#logical-database) Â· [Data](#data-strategy) Â· [Intelligence](#intelligence-and-analytics) Â· [Environment](#development-environment) Â· [Roadmap](#roadmap) Â· [Activity log](#development-activity-log)
 
@@ -291,7 +291,7 @@ Use the version 17 tools explicitly when a database task is authorized. Keep pas
 
 ## Planned repository structure
 
-Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, S1-02 added `backend/app/` and `backend/tests/`, and S1-03 added `backend/app/core/` for validated settings.
+Create each directory when its work is approved. Sprint 0 created the four root files and local Git metadata. S1-01 added `backend/`, S1-02 added `backend/app/` and `backend/tests/`, S1-03 added `backend/app/core/` for validated settings, and S1-04 added `backend/app/db/` for connection management.
 
 | Directory | Responsibility |
 |---|---|
@@ -326,7 +326,7 @@ Start with an owner-approved task and its acceptance criteria. Read the rulebook
 
 ### Testing and deployment
 
-Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The current Pytest suite covers configuration and API health. See [S1-03 verification](#owner-reported-results) for the latest run. Business workflow tests remain planned.
+Use Pytest for store isolation, transaction rollback, concurrent overselling, FEFO, partial receipts, duplicate imports, historical sales, forecast cutoffs and budgets. Use Vitest for input validation, totals, accessible controls and missing-data messages. Use Playwright to exercise a standalone sale and a reviewed billing import through the browser. The existing Pytest suite covers configuration and API health. The owner reports that the S1-04 automated tests passed after dependency installation. See the [S1-04 finalization record](#s1-04-finalization) for the evidence available. Business workflow tests remain planned.
 
 Demonstrate locally first. Render for application hosting and Neon for PostgreSQL are proposed demo options. Recheck free-tier eligibility, quotas, suspension, storage, retention and privacy before any deployment. Use labeled synthetic data for the demo. No paid services are authorized.
 
@@ -337,14 +337,14 @@ This four-person final-year project has approximately one month, 1–2 hours per
 | Sprint | Focus | Status |
 |---|---|---|
 | 0 | Documentation, ignore rules and local Git | Complete |
-| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database integration and business features remain planned. |
+| 1 | Backend foundation, authentication, store isolation, catalog and migrations | In progress. Virtual environment, health endpoint and validated configuration complete. Database connectivity is implemented and owner-reported runtime checks passed. Business features remain planned. |
 | 2 | Inventory, batch movements, sales, purchases and receipts | Planned |
 | 3 | Imports, quality, baseline forecasts, analytics and UI | Planned |
 | 4 | Integrated checks, fictional demo and presentation | Planned |
 
 **Team contributions.** Individual assignments and completed contributions await confirmation from the four team members.
 
-**Current limitations.** The API can report its health and the settings module can validate inputs. Neither checks PostgreSQL connectivity. The Starlette HTTPX deprecation warning remains open. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
+**Current limitations.** The owner reports that the API health route, settings validation, and database health route succeeded. The S1-04 checks have not been independently repeated during documentation finalization. The Starlette HTTPX deprecation warning remains open. No business application, schema, dataset, measured forecast performance or deployment exists. OneDrive synchronization may cause file locks or concurrent edits. The approved workspace stays in place. Git ignore rules do not control OneDrive synchronization.
 
 ### Technical decision log
 
@@ -512,3 +512,62 @@ Set-Location backend
 - **Implementation, 2026-12-26.** Added `backend/app/core/__init__.py`, `backend/app/core/config.py`, `backend/.env.example` and `backend/tests/test_config.py`. Added `pydantic-settings==2.16.4` to `backend/requirements.txt` and updated both guides. The configuration tests cover field validation, overrides, masking and Windows path selection.
 - **Initial checks.** At `bcfa7b8`, Codex checked Python syntax and Git ignore rules. The existing health test passed with one Starlette warning. The settings package was absent at that stage, so the new configuration tests had to wait for installation.
 - **Finalization, 2026-12-27.** Updated `README.md` and `knowme.md` with the owner's results, BUG-001 resolution, setup and troubleshooting. Codex reviewed the loader and import using `Get-Content` and `rg`, then checked the documentation with `git diff --check` and `git status`. Codex did not repeat the owner's runtime checks, read the private file or connect to PostgreSQL.
+
+### S1-04 · 2026-12-27 · PostgreSQL database connectivity
+
+**Objective and status.** Implement a secure synchronous connection path from the backend to the dedicated PostgreSQL instance. The source and mock tests are written. No new packages were installed and no real database connection or new test suite was run by Codex during this task. The latest local commit verified before work was `e57a8f0` (`feat(backend): add secure environment configuration`). The project owner reports that this commit was pushed to GitHub. No commit or push was made for S1-04.
+
+**Files and responsibilities.** `backend/app/db/connection.py` owns URL creation, lazy engine creation, a read-only probe and disposal. `backend/app/db/__init__.py` identifies the package. `backend/app/main.py` exposes the new health route and disposes the engine during application shutdown. `backend/tests/test_database_connection.py` covers these behaviors using dummy settings and mocks. `backend/requirements.txt` adds the two approved direct dependencies. README.md and knowme.md explain the design.
+
+| Direct dependency | Reason and compatibility evidence |
+|---|---|
+| [SQLAlchemy 2.1.10](https://pypi.org/project/SQLAlchemy/2.1.10/) | Supplies the engine, URL type, connection pool and SQL execution. PyPI lists a CPython 3.12 Windows x86-64 wheel. |
+| [`psycopg[binary] 3.3.11`](https://pypi.org/project/psycopg/3.3.11/) | Psycopg 3 is the PostgreSQL driver used by `postgresql+psycopg`. PyPI lists a matching [binary wheel](https://pypi.org/project/psycopg-binary/3.3.11/) for CPython 3.12 on Windows x86-64. |
+
+The prior FastAPI, Uvicorn, Pydantic and pydantic-settings pins remain unchanged. These versions were verified from release metadata. The owner subsequently reported successful installation and a passing dependency compatibility check. See the S1-04 finalization record below. This task did not independently inspect the installed environment.
+
+#### Connection flow and lifecycle
+
+The database module reuses `load_settings()` from S1-03. It extracts the `SecretStr` value only inside `build_database_url()` and passes it to SQLAlchemy `URL.create()`. The driver name is `postgresql+psycopg`. URL components are never manually concatenated. Neither the URL nor the password is logged or returned by the endpoint.
+
+`get_engine()` creates one engine on the first database operation and reuses it across requests within the process. A lock protects first creation. `create_engine()` prepares the pool and the first `connect()` opens a connection. The pool holds up to five regular connections and permits two temporary overflow connections. `pool_pre_ping=True` checks a reused connection. The pool wait timeout and Psycopg connection timeout are each five seconds. SQL echo is off and SQLAlchemy hides bound parameters in its formatted errors. The `with` block around the probe returns the connection to the pool. The FastAPI lifespan handler calls `dispose_engine()` at shutdown.
+
+The probe executes only `SELECT 1`. It does not create tables or change business data. `GET /api/health/db` reports HTTP 200 with `{"status":"ok","database":"connected"}` on success. A failed probe or expected configuration or connection error reports HTTP 503 with `{"status":"unavailable","database":"disconnected"}`. The response contains no raw exception, URL, password or server detail. `GET /api/health` continues to return `{"status":"ok","service":"SupplyLens"}` without loading settings or opening a database connection. A 503 means a dependency required by this endpoint is unavailable. It does not, by itself, diagnose the cause.
+
+#### Install and verify on the owner's machine
+
+Run the installation and mock tests from the project root. The tests replace the settings loader, engine and query execution with dummy objects. They must never read the private configuration file or contact PostgreSQL.
+
+```powershell
+$venvPython = Join-Path $env:LOCALAPPDATA 'SupplyLens\venv\Scripts\python.exe'
+& $venvPython -m pip install -r backend\requirements-dev.txt
+& $venvPython -m pip check
+Set-Location backend
+& $venvPython -m pytest tests\test_database_connection.py tests\test_config.py tests\test_health.py -q
+```
+
+For a separate manual check after installation, inspect the owner-managed PostgreSQL 17 instance and start it only if it is stopped. The commands below target the dedicated SupplyLens data directory and port. They must not be run against the existing services on ports 5432 or 5433.
+
+```powershell
+$pgCtl = Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\pg_ctl.exe'
+$dataDir = Join-Path $env:LOCALAPPDATA 'SupplyLens\PostgreSQL17\data'
+& $pgCtl -D $dataDir status
+# If stopped:
+& $pgCtl -D $dataDir -o "-h 127.0.0.1 -p 55432" start
+```
+
+From `backend/`, run `& $venvPython -m uvicorn app.main:app --host 127.0.0.1 --port 8000`. A request to `http://127.0.0.1:8000/api/health/db` then exercises the configured application role without printing credentials. The existing API health route is at `http://127.0.0.1:8000/api/health`. Stop Uvicorn with Ctrl+C. The private `.env` remains outside OneDrive and Git.
+
+**Automated tests.** The new test module checks URL fields and a special-character dummy password, lazy engine reuse and disposal, `SELECT 1` with connection release, HTTP 200 and 503 responses, sanitized configuration and SQLAlchemy failures, API health independence, and lifespan shutdown. It patches settings and database operations so tests cannot reach the real instance. The owner subsequently reported that automated tests passed. The exact Pytest summary is pending transcription from the owner's output.
+
+**Initial implementation verification.** Before editing, Git showed a clean `main` at `e57a8f0`. Codex parsed the new Python files successfully and observed that SQLAlchemy, Psycopg and its binary distribution were absent from the existing virtual environment. Source review and `git diff --check` were performed. Runtime imports, dependency resolution, the mock tests and actual connectivity remain unverified. The previously owner-reported S1-03 result of 16 passed and one warning is historical evidence and does not include S1-04 tests. The Starlette HTTPX deprecation warning remains unresolved. There are no ORM models, migrations, business tables or authentication in this task.
+
+#### S1-04 finalization
+
+**Status, 2026-12-28.** S1-04 is complete based on the owner's reported runtime checks. SQLAlchemy and Psycopg were installed, the dependency compatibility check passed, and the automated tests passed. The dedicated PostgreSQL instance was initially stopped. The owner restarted it on port 55432, started FastAPI, and verified both `GET /api/health` and `GET /api/health/db`. The exact Pytest summary and observed HTTP status and JSON bodies have not yet been supplied in this task, so they are not asserted here. Codex did not repeat these runtime checks or connect to PostgreSQL.
+
+**Startup and troubleshooting.** Use the dedicated `%LOCALAPPDATA%\SupplyLens\PostgreSQL17\data` directory and the PostgreSQL 17 `pg_ctl.exe` commands above. Run `status` first, then `start` with host `127.0.0.1` and port `55432` only if the instance is stopped. A stopped instance is one possible cause of database health returning HTTP 503 while `/api/health` still responds. After startup, check the dedicated instance with `& (Join-Path $env:ProgramFiles 'PostgreSQL\17\bin\pg_isready.exe') -h 127.0.0.1 -p 55432`, then retry the database route. If it remains unavailable, review the selected configuration file path, non-secret host and port values, server status, and application logs without printing credentials. Leave existing services on ports 5432 and 5433 untouched.
+
+**Files and scope of this finalization.** README.md and knowme.md record the owner-reported results and the stopped-instance lesson. No application functionality, requirements, schema, migrations, credentials, Git commit, or push were changed. The Starlette HTTPX warning was previously reported and its current status was not rechecked.
+
+**Documentation verification.** Codex read AGENTS.md, the relevant README sections, knowme.md, and the database connection and route source. `rg` checked for stale status statements. `git diff --check` passed and `git status --short --branch` showed the existing S1-04 source and dependency changes alongside the two documentation edits. No runtime test was run during this finalization. The remaining documentation gap is the owner's exact Pytest summary and observed HTTP transcript.
